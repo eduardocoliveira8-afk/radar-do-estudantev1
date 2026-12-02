@@ -1,7 +1,7 @@
 {
   "name": "Radar do Estudante (Não Oficial)",
   "short_name": "Radar Estudante",
-  "description": "Organizador estudantil independente para boletim trimestral, detalhamento de notas, prazos do Moodle e Kanban.",
+  "description": "Organizador estudantil independente para boletim trimestral, simulador de metas, prazos do Moodle e Kanban.",
   "lang": "pt-BR",
   "start_url": "./index.html",
   "scope": "./",
