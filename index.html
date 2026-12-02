@@ -156,16 +156,16 @@
 
   <!-- ==================== CABEÇALHO INTERATIVO ==================== -->
   <header class="sticky top-0 z-30 backdrop-blur-xl header-glass">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
       <!-- Identidade -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="relative w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/20">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/20">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9"></circle>
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 12L18.5 5.5"></path>
           </svg>
-          <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
+          <span id="header-session-dot" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
@@ -176,14 +176,14 @@
         </div>
       </div>
 
-      <!-- Ações Rápidas + Pomodoro + Tema + Configurações -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
+      <!-- Ações Rápidas + Pomodoro + Tema + Configurações (Clean no Mobile) -->
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0 relative">
         <!-- Timer Pomodoro de Foco -->
         <button type="button" onclick="togglePomodoroPopover()" id="pomo-trigger-btn"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold surface-subtle hover:border-indigo-500/50 transition"
+          class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold surface-subtle hover:border-indigo-500/50 transition"
           title="Timer Pomodoro de Estudo">
           <span>⏱️</span>
-          <span id="pomo-header-label" class="font-mono">25:00</span>
+          <span id="pomo-header-label" class="hidden sm:inline font-mono">25:00</span>
         </button>
 
         <!-- Popover do Pomodoro -->
@@ -210,18 +210,17 @@
         </div>
 
         <a id="header-link-suap" href="https://suap.ifmg.edu.br/accounts/login/?next=/" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle hover:border-emerald-500/50 transition">
+          class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle hover:border-emerald-500/50 transition">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span class="hidden sm:inline">SUAP</span>
-          <span class="sm:hidden">SUAP</span>
-          <span class="text-muted hidden md:inline">↗</span>
+          <span>SUAP</span>
+          <span class="text-muted">↗</span>
         </a>
 
         <a id="header-link-moodle" href="https://ava.betim.ifmg.edu.br/moodle/" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle hover:border-orange-500/50 transition">
+          class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle hover:border-orange-500/50 transition">
           <span class="w-2 h-2 rounded-full bg-orange-500"></span>
           <span>Moodle</span>
-          <span class="text-muted hidden md:inline">↗</span>
+          <span class="text-muted">↗</span>
         </a>
 
         <button type="button" onclick="openNotificationsModal()" title="Alertas de alterações em Notas e Moodle"
@@ -241,8 +240,8 @@
         </button>
 
         <button type="button" onclick="openConnectModal()" title="Conectar SUAP e AVA com seu login"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
-          <span>🔐</span><span class="hidden sm:inline">Conectar</span>
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+          <span>🔐</span><span>Conectar</span>
         </button>
 
         <button type="button" onclick="openSettingsModal()" title="Configurações e Backup"
@@ -275,113 +274,122 @@
   </header>
 
   <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
-  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 pb-24 sm:pb-8 space-y-6">
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-5 pb-24 sm:pb-8 space-y-4 sm:space-y-6">
 
     <!-- ==================== ABA 1: VISÃO GERAL ==================== -->
-    <section id="tab-overview" class="space-y-6 animate-view">
-      <!-- 4 KPI Cards Interativos -->
-      <div id="overview-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    <section id="tab-overview" class="space-y-4 sm:space-y-6 animate-view">
+      <!-- 4 KPI Cards Interativos (2x2 clean no celular, 4 colunas no desktop) -->
+      <div id="overview-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
         <!-- Radar Inteligente de Prioridade -->
-        <div class="lg:col-span-5 surface-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
+        <div class="lg:col-span-5 surface-card rounded-2xl p-3.5 sm:p-5 flex flex-col gap-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm sm:text-base font-extrabold">Radar de Prioridade</h2>
-              <p class="text-xs text-muted">Disciplinas que mais precisam de pontos no trimestre</p>
+              <p class="text-[11px] sm:text-xs text-muted">Disciplinas que mais precisam de pontos</p>
             </div>
             <span id="radar-count-badge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-500/15 text-indigo-500">0</span>
           </div>
-          <div id="priority-radar-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+          <div id="priority-radar-list" class="space-y-2.5 max-h-[380px] sm:max-h-[420px] overflow-y-auto pr-1"></div>
         </div>
 
         <!-- Próximas Entregas Unificadas -->
-        <div class="lg:col-span-7 surface-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="lg:col-span-7 surface-card rounded-2xl p-3.5 sm:p-5 flex flex-col gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 class="text-sm sm:text-base font-extrabold">Linha do Tempo de Entregas</h2>
-              <p class="text-xs text-muted">Moodle + provas presenciais, listas e trabalhos</p>
+              <p class="text-[11px] sm:text-xs text-muted">AVA (pendentes ativos) + provas e trabalhos</p>
             </div>
-            <div class="flex flex-wrap items-center gap-1 p-1 rounded-xl surface-subtle">
-              <button type="button" onclick="setOverviewFilter('all')" data-ovf="all" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Todas</button>
-              <button type="button" onclick="setOverviewFilter('urgent')" data-ovf="urgent" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Urgentes</button>
-              <button type="button" onclick="setOverviewFilter('moodle')" data-ovf="moodle" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Moodle</button>
-              <button type="button" onclick="setOverviewFilter('extra')" data-ovf="extra" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Além do Moodle</button>
+            <div class="flex items-center gap-1 p-1 rounded-xl surface-subtle overflow-x-auto no-scrollbar">
+              <button type="button" onclick="setOverviewFilter('all')" data-ovf="all" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition">Todas</button>
+              <button type="button" onclick="setOverviewFilter('urgent')" data-ovf="urgent" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition">Urgentes</button>
+              <button type="button" onclick="setOverviewFilter('moodle')" data-ovf="moodle" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition">AVA</button>
+              <button type="button" onclick="setOverviewFilter('extra')" data-ovf="extra" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition">Rotina</button>
             </div>
           </div>
-          <div id="overview-timeline" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+          <div id="overview-timeline" class="space-y-2 max-h-[380px] sm:max-h-[420px] overflow-y-auto pr-1"></div>
         </div>
       </div>
     </section>
 
     <!-- ==================== ABA 2: BOLETIM & SIMULADOR (SUAP) ==================== -->
-    <section id="tab-suap" class="hidden space-y-5 animate-view">
+    <section id="tab-suap" class="hidden space-y-3.5 sm:space-y-5 animate-view">
       <!-- Barra Superior: Frequência Geral + Botões Principais -->
-      <div class="surface-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="surface-card rounded-2xl p-3.5 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
         <div id="suap-absence-bar" class="flex-1 min-w-0"></div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button type="button" onclick="openConnectModal('suap')"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-md shadow-emerald-600/20"
-            title="Entre com seu login do SUAP e traga as notas automaticamente">
-            <span>🔐 Entrar no SUAP</span>
-          </button>
-          <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-md shadow-indigo-600/20 cursor-pointer"
-            title="Selecione o PDF do Boletim SUAP para aplicar todas as notas imediatamente">
-            <input id="quick-suap-pdf-file" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleQuickBoletimPdfUpload(event)" />
-            <span>📥 Enviar PDF do SUAP</span>
-          </label>
-          <button type="button" onclick="openImportModal()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold surface-subtle hover:border-indigo-500/50 transition">
-            <span>📋 Colar / Revisar Boletim</span>
-          </button>
-          <button type="button" onclick="openSimulatorModal(null)"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-violet-500/15 text-violet-400 hover:bg-violet-500/25 transition">
-            <span>🎯 Simulador de Notas</span>
-          </button>
-          <button type="button" onclick="openSubjectModal(null)"
-            class="px-3.5 py-2.5 rounded-xl text-xs font-semibold surface-subtle hover:opacity-85 transition">
-            + Nova Disciplina
-          </button>
+        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0">
+          <div class="grid grid-cols-2 sm:flex items-center gap-2">
+            <button type="button" onclick="openConnectModal('suap')"
+              class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-md shadow-emerald-600/20"
+              title="Entre com seu login do SUAP e traga as notas automaticamente">
+              <span>🔐 SUAP</span>
+            </button>
+            <label class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-md shadow-indigo-600/20 cursor-pointer"
+              title="Selecione o PDF do Boletim SUAP para aplicar todas as notas imediatamente">
+              <input id="quick-suap-pdf-file" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleQuickBoletimPdfUpload(event)" />
+              <span>📥 PDF SUAP</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="openSimulatorModal(null)"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-violet-500/15 text-violet-400 hover:bg-violet-500/25 whitespace-nowrap transition">
+              <span>🎯 Simular</span>
+            </button>
+            <button type="button" onclick="openImportModal()"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-bold surface-subtle hover:border-indigo-500/50 whitespace-nowrap transition">
+              <span>📋 Colar</span>
+            </button>
+            <button type="button" onclick="openSubjectModal(null)"
+              class="flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-semibold surface-subtle hover:opacity-85 whitespace-nowrap transition">
+              + Matéria
+            </button>
+          </div>
         </div>
       </div>
 
       <!-- Barra Interativa de Busca, Filtro de Situação e Ordenação -->
-      <div class="surface-card rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="setSuapFilter('all')" data-spf="all" class="spf-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Todas</button>
-          <button type="button" onclick="setSuapFilter('approved')" data-spf="approved" class="spf-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Aprovadas</button>
-          <button type="button" onclick="setSuapFilter('close')" data-spf="close" class="spf-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Quase lá (&le; 15 pts)</button>
-          <button type="button" onclick="setSuapFilter('need')" data-spf="need" class="spf-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Precisam de Foco</button>
+      <div class="surface-card rounded-2xl p-3 sm:p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="setSuapFilter('all')" data-spf="all" class="spf-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition">Todas</button>
+          <button type="button" onclick="setSuapFilter('approved')" data-spf="approved" class="spf-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition">Aprovadas</button>
+          <button type="button" onclick="setSuapFilter('close')" data-spf="close" class="spf-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition">Quase lá (&le; 15)</button>
+          <button type="button" onclick="setSuapFilter('need')" data-spf="need" class="spf-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition">Foco</button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <input id="suap-search" type="text" placeholder="Filtrar disciplina..." oninput="renderSuapTab()"
-            class="px-3 py-1.5 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500 w-44 sm:w-52" />
-          <select id="suap-sort" onchange="renderSuapTab()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold surface-subtle outline-none">
+        <div class="grid grid-cols-2 sm:flex items-center gap-2">
+          <input id="suap-search" type="text" placeholder="Filtrar matéria..." oninput="renderSuapTab()"
+            class="px-3 py-1.5 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-52" />
+          <select id="suap-sort" onchange="renderSuapTab()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold surface-subtle outline-none w-full sm:w-auto">
             <option value="name">Ordenar: A–Z</option>
-            <option value="lowest">Menor Nota Primeiro</option>
-            <option value="highest">Maior Nota Primeiro</option>
+            <option value="lowest">Menor Nota</option>
+            <option value="highest">Maior Nota</option>
           </select>
         </div>
       </div>
 
-      <!-- Tabela Interativa Trimestral -->
+      <!-- Boletim Trimestral (Cards limpos no celular + Tabela completa no Desktop) -->
       <div class="surface-card rounded-2xl overflow-hidden">
-        <div class="px-4 sm:px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-subtle);">
+        <div class="px-3.5 sm:px-5 py-3 sm:py-3.5 border-b flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-subtle);">
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h2 class="text-sm sm:text-base font-extrabold">Boletim por Trimestre</h2>
-              <span id="suap-last-import-badge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400"></span>
+              <span id="suap-last-import-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400"></span>
             </div>
-            <p class="text-[11px] text-muted">
+            <p class="hidden sm:block text-[11px] text-muted">
               Regra oficial: <strong>Rec = 0</strong> por padrão; se <strong>Rec &gt; Nota do Trimestre</strong>, prevalece a Rec; caso contrário, prevalece a Nota do Trimestre. Clique em qualquer célula para editar!
             </p>
+            <p class="sm:hidden text-[11px] text-muted">Toque em um trimestre para editar nota ou recuperação.</p>
           </div>
-          <span id="suap-meta-pill" class="px-2.5 py-1 rounded-lg text-xs font-bold surface-subtle"></span>
+          <span id="suap-meta-pill" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold surface-subtle"></span>
         </div>
 
-        <div class="overflow-x-auto">
+        <!-- Visão Mobile Clean (sem rolagem lateral) -->
+        <div id="suap-mobile-list" class="sm:hidden divide-y" style="border-color: var(--border-subtle);"></div>
+
+        <!-- Visão Desktop/Tablet em Tabela -->
+        <div class="hidden sm:block overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead id="suap-table-head"></thead>
             <tbody id="suap-table-body" class="divide-y" style="border-color: var(--border-subtle);"></tbody>
@@ -391,140 +399,131 @@
     </section>
 
     <!-- ==================== ABA 3: MOODLE (AVA) ==================== -->
-    <section id="tab-moodle" class="hidden space-y-5 animate-view">
-      <div class="surface-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-        <div class="flex-1 min-w-0">
-          <label for="moodle-url-input" class="block text-[11px] font-semibold text-muted mb-1">Endereço do Moodle (AVA)</label>
-          <div class="flex items-center gap-2">
-            <input id="moodle-url-input" type="text" placeholder="https://ava.betim.ifmg.edu.br/moodle/"
-              onchange="saveMoodleUrlInline(this.value)"
-              class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500" />
-            <a id="moodle-open-btn" href="https://ava.betim.ifmg.edu.br/moodle/" target="_blank" rel="noopener noreferrer"
-              class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-white transition whitespace-nowrap">
-              Abrir Moodle ↗
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Central de Pendências do AVA (o que estou devendo) -->
-      <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
+    <section id="tab-moodle" class="hidden space-y-3.5 sm:space-y-5 animate-view">
+      <!-- Central de Pendências do AVA (Clean e direta) -->
+      <div class="surface-card rounded-2xl p-3.5 sm:p-5 space-y-3.5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm sm:text-base font-extrabold">📌 Central de Pendências do AVA</h2>
-            <p class="text-[11px] text-muted">Resumo do que você está devendo, com atalhos diretos para as páginas do seu Moodle.</p>
+            <div class="flex items-center justify-between sm:justify-start gap-2">
+              <h2 class="text-sm sm:text-base font-extrabold">📌 Pendências do AVA</h2>
+              <a id="moodle-open-btn" href="https://ava.betim.ifmg.edu.br/moodle/" target="_blank" rel="noopener noreferrer"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-orange-500/15 text-orange-400 hover:bg-orange-500/25 transition whitespace-nowrap">
+                Abrir AVA ↗
+              </a>
+            </div>
+            <p id="moodle-rule-note" class="text-[11px] text-muted mt-0.5">Atividades com mais de 7 dias de atraso não contam como pendentes.</p>
           </div>
-          <div id="moodle-quick-links" class="flex flex-wrap items-center gap-1.5"></div>
+          <div id="moodle-quick-links" class="hidden sm:flex flex-wrap items-center gap-1.5"></div>
         </div>
 
         <button type="button" onclick="openConnectModal('ava')"
           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-white transition shadow-md shadow-orange-500/20">
-          🔐 Entrar no AVA e buscar o que estou devendo
+          🔐 Sincronizar AVA com meu login
         </button>
 
-        <div id="moodle-debt-summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <div id="moodle-debt-summary" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"></div>
         <div id="moodle-debt-list" class="space-y-2"></div>
-
-        <!-- Sincronização guiada -->
-        <div class="p-3.5 rounded-xl surface-subtle space-y-3">
-          <div>
-            <p class="text-xs font-extrabold">Como puxar tudo do Moodle em 3 passos</p>
-            <p class="text-[11px] text-muted mt-0.5 leading-relaxed">
-              Por segurança, o navegador não permite que este site leia o seu Moodle logado nem faça login por você.
-              O caminho oficial é o calendário exportado pelo próprio AVA:
-            </p>
-          </div>
-          <ol class="text-[11px] space-y-1 leading-relaxed list-decimal pl-4">
-            <li>Abra <a id="moodle-export-link" href="https://ava.betim.ifmg.edu.br/moodle/calendar/export.php" target="_blank" rel="noopener noreferrer" class="font-bold text-orange-400 hover:underline">Exportar calendário ↗</a>, escolha <strong>Eventos: Todos</strong> (ou <strong>Recentes e próximos 60 dias</strong>) e clique em <strong>Exportar</strong>.</li>
-            <li>O navegador baixa um arquivo <code>icalexport.ics</code>.</li>
-            <li>Solte o arquivo na área <strong>Importar Calendário (.ics)</strong> abaixo. Tarefas já importadas não duplicam.</li>
-          </ol>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="moodle-ics-url" type="text" placeholder="Opcional: cole aqui o link do calendário (https://ava.betim.ifmg.edu.br/moodle/calendar/export_execute.php?...)"
-              class="flex-1 min-w-0 px-3 py-2 rounded-xl text-[11px] surface-card outline-none focus:ring-2 focus:ring-indigo-500" />
-            <button type="button" onclick="syncMoodleCalendarUrl()"
-              class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-white transition whitespace-nowrap">
-              Tentar sincronizar pelo link
-            </button>
-          </div>
-          <p class="text-[10px] text-muted">O link contém seu token pessoal e não é salvo no site. Se o navegador bloquear a leitura direta, use o arquivo .ics (passos 1-3).</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- Importar .ics -->
-        <div class="surface-card rounded-2xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-bold">Importar Calendário (.ics)</h3>
-              <p class="text-xs text-muted">Arraste ou selecione o arquivo .ics exportado do Moodle</p>
-            </div>
-            <button type="button" onclick="loadSampleIcs()"
-              class="px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle hover:opacity-85 transition">
-              Testar .ics de Exemplo
-            </button>
-          </div>
-          <label id="ics-dropzone"
-            ondragover="event.preventDefault();this.classList.add('dropzone-active');"
-            ondragleave="this.classList.remove('dropzone-active');"
-            ondrop="handleIcsDrop(event)"
-            class="flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed cursor-pointer hover:border-indigo-500 transition text-center"
-            style="border-color: var(--border-subtle);">
-            <input id="moodle-ics-file" type="file" accept=".ics,text/calendar" class="hidden" onchange="handleIcsFileUpload(event)" />
-            <span class="text-xs font-bold text-indigo-400">Clique ou solte o arquivo .ics aqui</span>
-            <span class="text-[11px] text-muted mt-1">Converte fuso UTC automaticamente • Vincula disciplinas pelo nome</span>
-          </label>
-        </div>
-
-        <!-- Colar Atividades -->
-        <div class="surface-card rounded-2xl p-4 space-y-3">
-          <div>
-            <h3 class="text-sm font-bold">Colar Atividades do Moodle</h3>
-            <p class="text-xs text-muted">Cole linhas com título e data (DD/MM, DD/MM/AAAA ou "5 dez. 2026")</p>
-          </div>
-          <textarea id="moodle-paste-area" rows="3" placeholder="Ex.: Questionário Circuito RC - Análise de circuitos elétricos 08/12/2026&#10;Relatório Prático - Química - B - 12/12"
-            class="w-full px-3 py-2 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
-          <div class="flex justify-end">
-            <button type="button" onclick="importMoodlePastedText()"
-              class="px-4 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white transition">
-              Extrair Atividades
-            </button>
-          </div>
-        </div>
       </div>
 
       <!-- Lista Moodle -->
-      <div class="surface-card rounded-2xl p-4 space-y-3.5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <h3 class="text-sm sm:text-base font-extrabold">Entregas do Moodle</h3>
-          <div class="flex flex-wrap items-center gap-2">
+      <div class="surface-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold">Entregas do AVA</h3>
+          <div class="grid grid-cols-2 sm:flex items-center gap-2">
             <input id="moodle-search" type="text" placeholder="Buscar entrega..." oninput="renderMoodleTab()"
-              class="px-3 py-1.5 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500 w-44 sm:w-56" />
+              class="px-3 py-1.5 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-56" />
             <select id="moodle-filter-status" onchange="renderMoodleTab()"
-              class="px-2.5 py-1.5 rounded-xl text-xs font-semibold surface-subtle outline-none">
+              class="px-2.5 py-1.5 rounded-xl text-xs font-semibold surface-subtle outline-none w-full sm:w-auto">
               <option value="pending">Pendentes</option>
-              <option value="overdue">Atrasadas (devendo)</option>
+              <option value="overdue">Atrasadas (até 7d)</option>
               <option value="done">Concluídas</option>
+              <option value="expired">Encerradas (&gt; 7d)</option>
               <option value="all">Todas</option>
             </select>
           </div>
         </div>
         <div id="moodle-list" class="space-y-2"></div>
       </div>
+
+      <!-- Opções Manuais Recolhíveis (.ics, colagem e URL do AVA) para manter o celular limpo -->
+      <details class="surface-card rounded-2xl group">
+        <summary class="px-4 py-3 cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-extrabold select-none">
+          <span>⚙️ Importação manual (.ics, colar texto ou endereço do AVA)</span>
+          <span class="text-muted group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="px-4 pb-4 pt-3 space-y-4 border-t" style="border-color: var(--border-subtle);">
+          <div>
+            <label for="moodle-url-input" class="block text-[11px] font-semibold text-muted mb-1">Endereço do Moodle (AVA)</label>
+            <input id="moodle-url-input" type="text" placeholder="https://ava.betim.ifmg.edu.br/moodle/"
+              onchange="saveMoodleUrlInline(this.value)"
+              class="w-full px-3 py-2 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="p-3.5 rounded-xl surface-subtle space-y-2.5">
+            <p class="text-xs font-extrabold">Sincronizar via Calendário (.ics) em 3 passos</p>
+            <ol class="text-[11px] space-y-1 leading-relaxed list-decimal pl-4 text-muted">
+              <li>Abra <a id="moodle-export-link" href="https://ava.betim.ifmg.edu.br/moodle/calendar/export.php" target="_blank" rel="noopener noreferrer" class="font-bold text-orange-400 hover:underline">Exportar calendário ↗</a>, escolha <strong>Eventos: Todos</strong> e clique em <strong>Exportar</strong>.</li>
+              <li>Baixe o arquivo <code>icalexport.ics</code> e selecione-o abaixo.</li>
+            </ol>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="moodle-ics-url" type="text" placeholder="Opcional: cole aqui o link do calendário exportado (.ics)"
+                class="flex-1 min-w-0 px-3 py-2 rounded-xl text-[11px] surface-card outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" onclick="syncMoodleCalendarUrl()"
+                class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-white transition whitespace-nowrap">
+                Sincronizar pelo link
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <div class="p-3.5 rounded-xl surface-subtle space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-extrabold">Arquivo Calendário (.ics)</h3>
+                <button type="button" onclick="loadSampleIcs()"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-card hover:opacity-85 transition">
+                  Testar exemplo
+                </button>
+              </div>
+              <label id="ics-dropzone"
+                ondragover="event.preventDefault();this.classList.add('dropzone-active');"
+                ondragleave="this.classList.remove('dropzone-active');"
+                ondrop="handleIcsDrop(event)"
+                class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed cursor-pointer hover:border-indigo-500 transition text-center surface-card"
+                style="border-color: var(--border-subtle);">
+                <input id="moodle-ics-file" type="file" accept=".ics,text/calendar" class="hidden" onchange="handleIcsFileUpload(event)" />
+                <span class="text-xs font-bold text-indigo-400">Toque ou solte o arquivo .ics aqui</span>
+                <span class="text-[10px] text-muted mt-0.5">Vincula disciplinas automaticamente</span>
+              </label>
+            </div>
+
+            <div class="p-3.5 rounded-xl surface-subtle space-y-2.5">
+              <h3 class="text-xs font-extrabold">Colar Atividades do Moodle</h3>
+              <textarea id="moodle-paste-area" rows="3" placeholder="Ex.: Questionário Circuito RC - 08/12/2026"
+                class="w-full px-3 py-2 rounded-xl text-xs surface-card outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+              <div class="flex justify-end">
+                <button type="button" onclick="importMoodlePastedText()"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                  Extrair Atividades
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
     </section>
 
     <!-- ==================== ABA 4: ALÉM DO MOODLE (ROTINA & KANBAN) ==================== -->
-    <section id="tab-extra" class="hidden space-y-5 animate-view">
+    <section id="tab-extra" class="hidden space-y-3.5 sm:space-y-5 animate-view">
       <!-- Adição Rápida -->
-      <form onsubmit="handleQuickAddExtra(event)" class="surface-card rounded-2xl p-4 space-y-3">
+      <form onsubmit="handleQuickAddExtra(event)" class="surface-card rounded-2xl p-3.5 sm:p-4 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm sm:text-base font-extrabold">Nova Tarefa / Avaliação Presencial</h2>
-          <span class="text-[11px] text-muted">Provas do 3º Trimestre, trabalhos, listas e projetos</span>
+          <h2 class="text-sm sm:text-base font-extrabold">Nova Tarefa / Avaliação</h2>
+          <span class="hidden sm:inline text-[11px] text-muted">Provas presenciais, trabalhos, listas e projetos</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+        <div class="grid grid-cols-2 lg:grid-cols-12 gap-2">
           <input id="ex-title" type="text" required placeholder="O que precisa estudar ou entregar?"
-            class="lg:col-span-4 px-3 py-2 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500" />
-          <select id="ex-category" class="lg:col-span-2 px-2.5 py-2 rounded-xl text-xs surface-subtle outline-none">
+            class="col-span-2 lg:col-span-4 px-3 py-2 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="ex-category" class="col-span-1 lg:col-span-2 px-2.5 py-2 rounded-xl text-xs surface-subtle outline-none">
             <option value="Prova Presencial">Prova Presencial</option>
             <option value="Recuperação">Recuperação</option>
             <option value="Trabalho/Seminário">Trabalho/Seminário</option>
@@ -532,25 +531,25 @@
             <option value="Projeto">Projeto</option>
             <option value="Pessoal">Pessoal</option>
           </select>
-          <input id="ex-date" type="date" required class="lg:col-span-2 px-2.5 py-2 rounded-xl text-xs surface-subtle outline-none" />
-          <select id="ex-priority" class="lg:col-span-1 px-2 py-2 rounded-xl text-xs surface-subtle outline-none">
+          <input id="ex-date" type="date" required class="col-span-1 lg:col-span-2 px-2.5 py-2 rounded-xl text-xs surface-subtle outline-none" />
+          <select id="ex-priority" class="col-span-1 lg:col-span-1 px-2 py-2 rounded-xl text-xs surface-subtle outline-none">
             <option value="alta">Alta</option>
             <option value="media" selected>Média</option>
             <option value="baixa">Baixa</option>
           </select>
-          <select id="ex-subject" class="lg:col-span-2 px-2.5 py-2 rounded-xl text-xs surface-subtle outline-none"></select>
+          <select id="ex-subject" class="col-span-1 lg:col-span-2 px-2.5 py-2 rounded-xl text-xs surface-subtle outline-none"></select>
           <button type="submit"
-            class="lg:col-span-1 px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+            class="col-span-2 lg:col-span-1 px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white transition">
             + Criar
           </button>
         </div>
       </form>
 
       <!-- Filtros + Alternância Lista / Kanban -->
-      <div class="surface-card rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
+      <div class="surface-card rounded-2xl p-3 sm:p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <input id="ex-filter-search" type="text" placeholder="Buscar tarefa..." oninput="renderExtraTab()"
-            class="px-3 py-1.5 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500 w-40 sm:w-48" />
+            class="col-span-2 sm:col-span-1 px-3 py-1.5 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-48" />
           <select id="ex-filter-cat" onchange="renderExtraTab()" class="px-2.5 py-1.5 rounded-xl text-xs surface-subtle outline-none">
             <option value="all">Categoria: Todas</option>
             <option value="Prova Presencial">Prova Presencial</option>
@@ -566,15 +565,15 @@
             <option value="media">Média</option>
             <option value="baixa">Baixa</option>
           </select>
-          <select id="ex-filter-subject" onchange="renderExtraTab()" class="px-2.5 py-1.5 rounded-xl text-xs surface-subtle outline-none"></select>
+          <select id="ex-filter-subject" onchange="renderExtraTab()" class="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-xl text-xs surface-subtle outline-none"></select>
         </div>
 
-        <div class="flex items-center gap-1 p-1 rounded-xl surface-subtle self-start lg:self-auto">
+        <div class="grid grid-cols-2 sm:flex items-center gap-1 p-1 rounded-xl surface-subtle w-full sm:w-auto">
           <button type="button" onclick="setExtraView('kanban')" data-exv="kanban" class="exv-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">
-            Quadro Kanban
+            Kanban
           </button>
           <button type="button" onclick="setExtraView('list')" data-exv="list" class="exv-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">
-            Lista Detalhada
+            Lista
           </button>
         </div>
       </div>
@@ -612,9 +611,10 @@
         <span class="text-base leading-none mb-0.5">🗂️</span>
         <span>Kanban</span>
       </button>
-      <button type="button" onclick="openConnectModal()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-extrabold text-indigo-400 hover:bg-indigo-500/10 transition">
+      <button type="button" onclick="openConnectModal()" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-extrabold text-indigo-400 hover:bg-indigo-500/10 transition">
         <span class="text-base leading-none mb-0.5">🔐</span>
         <span>Login</span>
+        <span id="mob-login-active-dot" class="hidden absolute top-1 right-3 w-2 h-2 rounded-full bg-emerald-400"></span>
       </button>
     </div>
   </nav>
@@ -1002,6 +1002,17 @@
         </span>
       </label>
 
+      <!-- Sessão 24 horas para quem usa o Aplicativo -->
+      <label class="p-3 rounded-xl surface-subtle flex items-start justify-between gap-2.5 text-[11px] cursor-pointer border" style="border-color: var(--border-subtle);">
+        <span class="flex items-start gap-2.5">
+          <input id="conn-keep-24h" type="checkbox" onchange="onKeep24hToggle(this.checked)" class="mt-0.5 accent-emerald-500 rounded shrink-0" />
+          <span class="leading-relaxed">
+            <strong>📲 Manter login por 24 horas no aplicativo:</strong> continua conectado mesmo se fechar o app e expira sozinho após 24h (sua senha nunca é salva).
+          </span>
+        </span>
+        <span id="conn-app-mode-badge" class="hidden px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/15 text-emerald-400 shrink-0">App Ativo</span>
+      </label>
+
       <!-- SUAP -->
       <form id="conn-suap-form" onsubmit="connectSuap(event)" autocomplete="on" class="p-3.5 rounded-2xl surface-subtle space-y-2.5">
         <div class="flex items-center justify-between gap-2">
@@ -1066,7 +1077,7 @@
 
       <p class="text-[10px] text-muted leading-relaxed">
         🔒 <strong>Projeto estudantil independente (não oficial do IFMG).</strong> No PC (<code>iniciar-radar.bat</code>) a conexão passa pelo servidor local da sua própria máquina; no celular ou versão online, o navegador fala direto via HTTPS com os servidores oficiais do IFMG.
-        Sua senha nunca é gravada pelo site: apenas um token temporário dura enquanto a aba estiver aberta.
+        Sua senha nunca é gravada: apenas um token temporário fica ativo por até <strong>24 horas no aplicativo</strong> (ou até você tocar em <em>Sair</em>).
       </p>
     </div>
   </div>
@@ -1091,7 +1102,7 @@
         <ul class="list-disc pl-4 space-y-1 text-muted">
           <li><strong>Sem servidor de coleta:</strong> este site não possui banco de dados, não usa cookies de rastreamento/publicidade e <strong>não envia matrícula, senha, notas ou tarefas para o criador da ferramenta</strong>.</li>
           <li><strong>Armazenamento exclusivamente local:</strong> notas, metas e tarefas ficam gravadas apenas no armazenamento local (<code>localStorage</code>) do seu próprio navegador/celular.</li>
-          <li><strong>Credenciais e Tokens:</strong> ao usar o login opcional, a requisição parte diretamente do seu navegador via HTTPS para os servidores oficiais da instituição (ou via <code>localhost</code> na sua própria máquina). Sua senha é descartada imediatamente após a resposta e o token temporário (<code>sessionStorage</code>) expira ao fechar a aba ou clicar em <em>Sair</em>. Você também pode usar o site <strong>100% sem login</strong> via arquivo PDF e calendário <code>.ics</code>.</li>
+          <li><strong>Credenciais e Tokens (24h no App):</strong> ao usar o login opcional, a requisição parte diretamente do seu navegador via HTTPS para os servidores oficiais da instituição (ou via <code>localhost</code> na sua própria máquina). Sua senha é descartada imediatamente após a resposta; apenas o token temporário é mantido por até <strong>24 horas no aplicativo</strong> (ou apenas na aba aberta se você desmarcar a opção de 24h) e apagado automaticamente após esse prazo ou ao clicar em <em>Sair</em>. Você também pode usar o site <strong>100% sem login</strong> via PDF e calendário <code>.ics</code>.</li>
           <li><strong>Bibliotecas de interface:</strong> quando aberto online, o navegador baixa apenas scripts visuais públicos de CDNs (Tailwind CSS e PDF.js) para estilização e leitura local de PDFs.</li>
         </ul>
       </div>
@@ -1186,7 +1197,7 @@
   </div>
 
   <!-- ==================== CONTAINER DE TOASTS ==================== -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-4 left-3 right-3 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
 
   <script>
     /* =========================================================================
@@ -1307,6 +1318,21 @@
       if (diff === 0) return 'Hoje!';
       if (diff === 1) return 'Amanhã';
       return `Em ${diff} dias`;
+    }
+
+    const AVA_MAX_OVERDUE_DAYS = 7;
+
+    /** Regra do AVA: atividade do Moodle com mais de 7 dias de atraso (< -7 dias) não conta mais como pendente */
+    function isMoodleExpiredOver7Days(task) {
+      if (!task || task.source !== 'moodle' || task.status === 'done') return false;
+      return daysUntil(task.dueDate) < -AVA_MAX_OVERDUE_DAYS;
+    }
+
+    /** Retorna true apenas para entregas realmente pendentes (exclui concluídas e AVA com > 7 dias de atraso) */
+    function isTaskPendingActive(task) {
+      if (!task || task.status === 'done') return false;
+      if (isMoodleExpiredOver7Days(task)) return false;
+      return true;
     }
 
     function showToast(message, type = 'info') {
@@ -1621,7 +1647,11 @@
 
     function syncPomoUI() {
       const txt = formatPomo(pomo.leftSec);
-      document.getElementById('pomo-header-label').textContent = txt;
+      const lbl = document.getElementById('pomo-header-label');
+      if (lbl) {
+        lbl.textContent = txt;
+        lbl.className = (pomo.running ? 'inline text-indigo-400 ' : 'hidden sm:inline ') + 'font-mono';
+      }
       document.getElementById('pomo-big-time').textContent = txt;
       document.getElementById('pomo-start-btn').textContent = pomo.running ? 'Pausar' : 'Iniciar';
     }
@@ -1698,7 +1728,7 @@
           : 'Boletim SUAP, Simulador de Metas, Moodle e Kanban';
       }
 
-      const moodlePending = state.tasks.filter(t => t.source === 'moodle' && t.status !== 'done').length;
+      const moodlePending = state.tasks.filter(t => t.source === 'moodle' && isTaskPendingActive(t)).length;
       const extraPending = state.tasks.filter(t => t.source === 'extra' && t.status !== 'done').length;
       document.getElementById('badge-tab-suap').textContent = String(state.subjects.length);
       document.getElementById('badge-tab-moodle').textContent = String(moodlePending);
@@ -1842,7 +1872,7 @@
       const approvalRatio = totalSubj ? Math.round((approvedCount / totalSubj) * 100) : 0;
 
       const pendingTasks = state.tasks
-        .filter(t => t.status !== 'done')
+        .filter(isTaskPendingActive)
         .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
       const overdueCount = pendingTasks.filter(t => daysUntil(t.dueDate) < 0).length;
       const nextTask = pendingTasks[0] || null;
@@ -1855,51 +1885,52 @@
 
       document.getElementById('overview-cards').innerHTML = `
         <!-- Card 1: Desempenho no Boletim -->
-        <div onclick="switchTab('suap')" class="surface-card surface-card-interactive cursor-pointer rounded-2xl p-4 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold text-muted">Aprovação no Boletim</p>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-500/15 text-indigo-400">Ver notas →</span>
+        <div onclick="switchTab('suap')" class="surface-card surface-card-interactive cursor-pointer rounded-2xl p-3 sm:p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] sm:text-xs font-semibold text-muted truncate">Aprovação</p>
+            <span class="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-500/15 text-indigo-400">Ver notas →</span>
           </div>
-          <div class="mt-2.5 flex items-baseline gap-2">
-            <span class="text-2xl font-extrabold text-emerald-500">${approvedCount} / ${totalSubj}</span>
-            <span class="text-xs font-semibold text-muted">na meta (${formatCompactBR(meta)} pts)</span>
+          <div class="mt-1.5 sm:mt-2.5 flex items-baseline gap-1.5">
+            <span class="text-xl sm:text-2xl font-extrabold text-emerald-500">${approvedCount}/${totalSubj}</span>
+            <span class="text-[10px] sm:text-xs font-semibold text-muted truncate">meta ${formatCompactBR(meta)}</span>
           </div>
-          <div class="mt-3 space-y-1">
+          <div class="mt-2 sm:mt-3 space-y-1">
             <div class="w-full h-1.5 rounded-full bg-slate-500/20 overflow-hidden">
               <div class="h-full rounded-full bg-emerald-500 transition-all" style="width:${approvalRatio}%"></div>
             </div>
-            <p class="text-[11px] text-muted">Média acumulada: <strong class="text-indigo-400">${formatNumBR(avgPts)} pts</strong></p>
+            <p class="text-[10px] sm:text-[11px] text-muted truncate">Média: <strong class="text-indigo-400">${formatNumBR(avgPts)} pts</strong></p>
           </div>
         </div>
 
-        <!-- Card 2: % de Faltas Geral com Anel Interativo -->
-        <div class="surface-card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <!-- Card 2: % de Faltas Geral -->
+        <div class="surface-card rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-2.5">
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <p class="text-xs font-semibold text-muted">% de Faltas Geral</p>
-              ${editingDashAbsence ? '' : `<button type="button" onclick="toggleDashAbsenceEdit(true)" class="text-[11px] font-bold text-indigo-400 hover:underline">Editar</button>`}
+            <div class="flex items-center justify-between sm:justify-start gap-1.5">
+              <p class="text-[11px] sm:text-xs font-semibold text-muted truncate">Faltas</p>
+              ${editingDashAbsence ? '' : `<button type="button" onclick="toggleDashAbsenceEdit(true)" class="text-[10px] sm:text-[11px] font-bold text-indigo-400 hover:underline">Editar</button>`}
             </div>
             ${editingDashAbsence ? `
-              <form onsubmit="saveDashAbsenceEdit(event)" class="mt-2 flex items-center gap-1.5">
+              <form onsubmit="saveDashAbsenceEdit(event)" class="mt-1.5 flex items-center gap-1">
                 <input id="dash-abs-input" type="text" inputmode="decimal" value="${formatCompactBR(abs.pct)}"
-                  class="w-20 px-2 py-1 rounded-lg text-sm font-extrabold surface-subtle outline-none focus:ring-2 focus:ring-indigo-500" />
-                <span class="text-xs font-bold">%</span>
-                <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white">OK</button>
-                <button type="button" onclick="toggleDashAbsenceEdit(false)" class="px-2 py-1 rounded-lg text-[11px] surface-subtle">✕</button>
+                  class="w-16 sm:w-20 px-2 py-1 rounded-lg text-xs sm:text-sm font-extrabold surface-subtle outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="submit" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-600 text-white">OK</button>
+                <button type="button" onclick="toggleDashAbsenceEdit(false)" class="px-1.5 py-1 rounded-lg text-[10px] surface-subtle">✕</button>
               </form>
             ` : `
-              <button type="button" onclick="toggleDashAbsenceEdit(true)" class="mt-1.5 text-left group">
-                <span class="text-2xl font-extrabold ${abs.textClass} group-hover:underline">${formatCompactBR(abs.pct)}%</span>
-                <span class="text-xs text-muted"> / ${formatCompactBR(abs.limit)}%</span>
+              <button type="button" onclick="toggleDashAbsenceEdit(true)" class="mt-1.5 text-left group block">
+                <span class="text-xl sm:text-2xl font-extrabold ${abs.textClass} group-hover:underline">${formatCompactBR(abs.pct)}%</span>
+                <span class="text-[10px] sm:text-xs text-muted">/${formatCompactBR(abs.limit)}%</span>
               </button>
             `}
-            <p class="text-[11px] text-muted mt-1.5">
-              Presença: <strong>${formatCompactBR(abs.presencePct)}%</strong> •
+            <div class="sm:hidden w-full h-1.5 rounded-full bg-slate-500/20 overflow-hidden mt-2">
+              <div class="h-full rounded-full ${abs.barClass} transition-all" style="width:${abs.barPct}%"></div>
+            </div>
+            <p class="text-[10px] sm:text-[11px] text-muted mt-1 truncate">
               ${abs.remaining >= 0 ? `Margem: <strong class="${abs.textClass}">${formatCompactBR(abs.remaining)}%</strong>` : `<strong class="text-rose-500">Limite excedido!</strong>`}
             </p>
           </div>
 
-          <div class="relative w-14 h-14 flex items-center justify-center shrink-0">
+          <div class="hidden sm:flex relative w-14 h-14 items-center justify-center shrink-0">
             <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
               <circle cx="28" cy="28" r="${radius}" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="5"></circle>
               <circle cx="28" cy="28" r="${radius}" fill="none" stroke="${abs.strokeColor}" stroke-width="5"
@@ -1910,29 +1941,29 @@
         </div>
 
         <!-- Card 3: Entregas Pendentes -->
-        <div onclick="switchTab('extra')" class="surface-card surface-card-interactive cursor-pointer rounded-2xl p-4 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold text-muted">Tarefas &amp; Avaliações</p>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-500/15 text-indigo-400">Kanban →</span>
+        <div onclick="switchTab('moodle')" class="surface-card surface-card-interactive cursor-pointer rounded-2xl p-3 sm:p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] sm:text-xs font-semibold text-muted truncate">Pendências</p>
+            <span class="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-500/15 text-indigo-400">Ver →</span>
           </div>
-          <div class="mt-2.5 flex items-baseline gap-2">
-            <span class="text-2xl font-extrabold">${pendingTasks.length}</span>
-            <span class="text-xs text-muted">pendentes</span>
+          <div class="mt-1.5 sm:mt-2.5 flex items-baseline gap-1.5">
+            <span class="text-xl sm:text-2xl font-extrabold">${pendingTasks.length}</span>
+            <span class="text-[10px] sm:text-xs text-muted truncate">abertas</span>
           </div>
-          <p class="text-[11px] mt-2 ${overdueCount > 0 ? 'text-rose-500 font-bold' : 'text-emerald-500 font-semibold'}">
-            ${overdueCount > 0 ? `⚠️ ${overdueCount} entrega(s) atrasada(s)` : '✓ Nenhuma entrega atrasada'}
+          <p class="text-[10px] sm:text-[11px] mt-1.5 truncate ${overdueCount > 0 ? 'text-rose-500 font-bold' : 'text-emerald-500 font-semibold'}">
+            ${overdueCount > 0 ? `⚠️ ${overdueCount} atrasada(s)` : '✓ Em dia'}
           </p>
         </div>
 
         <!-- Card 4: Próxima Entrega -->
-        <div class="surface-card rounded-2xl p-4 flex flex-col justify-between">
-          <p class="text-xs font-semibold text-muted">Próximo Prazo</p>
-          <p class="mt-2 text-sm font-extrabold truncate ${nextTask && daysUntil(nextTask.dueDate) <= 1 ? 'text-rose-500' : ''}"
+        <div class="surface-card rounded-2xl p-3 sm:p-4 flex flex-col justify-between">
+          <p class="text-[11px] sm:text-xs font-semibold text-muted truncate">Próximo Prazo</p>
+          <p class="mt-1.5 sm:mt-2 text-xs sm:text-sm font-extrabold truncate ${nextTask && daysUntil(nextTask.dueDate) <= 1 ? 'text-rose-500' : ''}"
             title="${nextTask ? escapeHTML(nextTask.title) : ''}">
             ${nextTask ? escapeHTML(nextTask.title) : 'Tudo em dia! 🎉'}
           </p>
-          <p class="text-[11px] text-muted mt-2">
-            ${nextTask ? `📅 ${formatDateBR(nextTask.dueDate)} • <strong>${escapeHTML(formatDueLabel(nextTask.dueDate))}</strong>` : 'Sem prazos pendentes'}
+          <p class="text-[10px] sm:text-[11px] text-muted mt-1.5 truncate">
+            ${nextTask ? `${formatDateBR(nextTask.dueDate)} • <strong>${escapeHTML(formatDueLabel(nextTask.dueDate))}</strong>` : 'Sem prazos'}
           </p>
         </div>
       `;
@@ -2155,22 +2186,71 @@
       else if (sortBy === 'highest') list.sort((a, b) => b.total - a.total);
       else list.sort((a, b) => a.subj.name.localeCompare(b.subj.name, 'pt-BR'));
 
+      const mobileListEl = document.getElementById('suap-mobile-list');
       if (!list.length) {
-        document.getElementById('suap-table-body').innerHTML = `
-          <tr>
-            <td colspan="${stagesCount + 3}" class="py-10 text-center text-xs text-muted space-y-2">
-              <p>${state.subjects.length === 0 ? 'Nenhuma disciplina cadastrada ainda.' : 'Nenhuma disciplina encontrada para este filtro.'}</p>
-              ${state.subjects.length === 0 ? `
-                <div>
-                  <button type="button" onclick="openConnectModal('suap')" class="mt-2 px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition">
-                    🔐 Entrar no SUAP para puxar notas
-                  </button>
-                </div>
-              ` : ''}
-            </td>
-          </tr>
+        const emptyHtml = `
+          <div class="py-8 px-4 text-center text-xs text-muted space-y-2">
+            <p>${state.subjects.length === 0 ? 'Nenhuma disciplina cadastrada ainda.' : 'Nenhuma disciplina encontrada para este filtro.'}</p>
+            ${state.subjects.length === 0 ? `
+              <div>
+                <button type="button" onclick="openConnectModal('suap')" class="mt-2 px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                  🔐 Entrar no SUAP para puxar notas
+                </button>
+              </div>
+            ` : ''}
+          </div>
         `;
+        if (mobileListEl) mobileListEl.innerHTML = emptyHtml;
+        document.getElementById('suap-table-body').innerHTML = `<tr><td colspan="${stagesCount + 3}">${emptyHtml}</td></tr>`;
         return;
+      }
+
+      if (mobileListEl) {
+        mobileListEl.innerHTML = list.map(({ subj, total, missing }) => {
+          const approved = total >= meta;
+          const pctBar = Math.min(100, (total / maxScale) * 100);
+          const metaPos = Math.min(100, (meta / maxScale) * 100);
+          const surplus = Math.round((total - meta) * 10) / 10;
+          const statusBadge = approved
+            ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/15 text-emerald-500">Aprovado${surplus > 0 ? ` +${formatNumBR(surplus)}` : ''}</span>`
+            : `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${missing <= 10 ? 'bg-indigo-500/15 text-indigo-400' : missing <= 25 ? 'bg-amber-500/15 text-amber-500' : 'bg-rose-500/15 text-rose-500'}">Faltam ${formatNumBR(missing)}</span>`;
+
+          const mobStages = Array.from({ length: stagesCount }, (_, i) => {
+            const ev = evaluateTrimester(subj.stages[i]);
+            return `
+              <button type="button" onclick="openSubjectModal('${escapeHTML(subj.id)}', ${i})"
+                class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl surface-subtle active:scale-95 transition">
+                <span class="text-[9px] font-bold text-muted uppercase">${i + 1}º ${stagesCount === 3 ? 'Trim' : 'Bim'}</span>
+                <span class="text-xs font-extrabold mt-0.5">${formatNumBR(ev.effective)}${ev.usedRec ? ' <span class="text-[9px] text-emerald-400">↑</span>' : ''}</span>
+              </button>
+            `;
+          }).join('');
+
+          return `
+            <div class="p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-xs font-extrabold leading-snug min-w-0 flex-1">${escapeHTML(subj.name)}</p>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-sm font-extrabold ${approved ? 'text-emerald-500' : ''}">${formatNumBR(total)}</span>
+                  ${statusBadge}
+                </div>
+              </div>
+              <div class="relative w-full h-1.5 rounded-full bg-slate-500/20 overflow-visible">
+                <div class="h-full rounded-full ${approved ? 'bg-emerald-500' : 'bg-indigo-500'} transition-all" style="width:${pctBar}%"></div>
+                <div class="absolute top-[-2px] w-0.5 h-2.5 bg-rose-500 rounded-full" style="left:${metaPos}%"></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div class="grid ${stagesCount === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5 flex-1">
+                  ${mobStages}
+                </div>
+                <button type="button" onclick="openSimulatorModal('${escapeHTML(subj.id)}')" title="Simular notas"
+                  class="px-2.5 py-2.5 rounded-xl text-xs font-bold bg-violet-500/15 text-violet-400 shrink-0">🎯</button>
+                <button type="button" onclick="deleteSubject('${escapeHTML(subj.id)}')" title="Remover disciplina"
+                  class="px-2 py-2.5 rounded-xl text-[11px] font-semibold bg-rose-500/10 text-rose-500 shrink-0">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       document.getElementById('suap-table-body').innerHTML = list.map(({ subj, total, missing }) => {
@@ -3655,17 +3735,20 @@
           subtasks: []
         });
         added++;
-        newTitles.push(`${ev.title} (${formatDateBR(ev.dueDate)})`);
+        if (daysUntil(ev.dueDate) >= -AVA_MAX_OVERDUE_DAYS) {
+          newTitles.push(`${ev.title} (${formatDateBR(ev.dueDate)})`);
+        }
       }
 
       if (state.notifPrefs?.moodle !== false) {
-        if (hadPriorMoodle && added > 0) {
-          const body = added === 1
+        if (hadPriorMoodle && newTitles.length > 0) {
+          const nNew = newTitles.length;
+          const body = nNew === 1
             ? newTitles[0]
-            : `${added} novas atividades: ${newTitles.slice(0, 2).join(' • ')}${added > 2 ? '...' : ''}`;
+            : `${nNew} novas atividades: ${newTitles.slice(0, 2).join(' • ')}${nNew > 2 ? '...' : ''}`;
           pushChangeNotification({
             kind: 'moodle',
-            title: added === 1 ? '🟧 Nova entrega no Moodle!' : `🟧 ${added} novas entregas no Moodle!`,
+            title: nNew === 1 ? '🟧 Nova entrega no Moodle!' : `🟧 ${nNew} novas entregas no Moodle!`,
             body,
             tab: 'moodle'
           });
@@ -3885,30 +3968,36 @@
       const exp = document.getElementById('moodle-export-link');
       if (exp) exp.href = base + 'calendar/export.php';
 
-      const pending = state.tasks.filter(t => t.source === 'moodle' && t.status !== 'done');
+      const pending = state.tasks.filter(t => t.source === 'moodle' && isTaskPendingActive(t));
+      const expiredCount = state.tasks.filter(isMoodleExpiredOver7Days).length;
       const overdue = pending.filter(t => daysUntil(t.dueDate) < 0)
         .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
       const soon = pending.filter(t => { const d = daysUntil(t.dueDate); return d >= 0 && d <= 2; });
       const week = pending.filter(t => { const d = daysUntil(t.dueDate); return d >= 3 && d <= 7; });
 
+      const ruleNoteEl = document.getElementById('moodle-rule-note');
+      if (ruleNoteEl) {
+        ruleNoteEl.textContent = `Mais de 7 dias de atraso não conta como pendente${expiredCount ? ` • ${expiredCount} encerrada(s)` : ''}.`;
+      }
+
       const card = (n, label, cls, filter) => `
-        <button type="button" onclick="setMoodleFilter('${filter}')" class="text-left p-3.5 rounded-xl surface-subtle hover:border-indigo-500/50 transition">
-          <p class="text-2xl font-extrabold ${cls}">${n}</p>
-          <p class="text-[11px] text-muted font-semibold">${label}</p>
+        <button type="button" onclick="setMoodleFilter('${filter}')" class="text-left p-3 sm:p-3.5 rounded-xl surface-subtle hover:border-indigo-500/50 transition">
+          <p class="text-xl sm:text-2xl font-extrabold ${cls}">${n}</p>
+          <p class="text-[10px] sm:text-[11px] text-muted font-semibold truncate">${label}</p>
         </button>`;
       document.getElementById('moodle-debt-summary').innerHTML =
-        card(overdue.length, 'Atrasadas (devendo)', overdue.length ? 'text-rose-500' : 'text-emerald-500', 'overdue') +
-        card(soon.length, 'Vencem em até 2 dias', soon.length ? 'text-amber-500' : '', 'pending') +
-        card(week.length, 'Próximos 3 a 7 dias', '', 'pending') +
-        card(pending.length, 'Total pendente no AVA', 'text-indigo-400', 'pending');
+        card(overdue.length, 'Atrasadas (até 7d)', overdue.length ? 'text-rose-500' : 'text-emerald-500', 'overdue') +
+        card(soon.length, 'Até 2 dias', soon.length ? 'text-amber-500' : '', 'pending') +
+        card(week.length, '3 a 7 dias', '', 'pending') +
+        card(pending.length, 'Pendentes no AVA', 'text-indigo-400', 'pending');
 
       const listBox = document.getElementById('moodle-debt-list');
       if (!state.tasks.some(t => t.source === 'moodle')) {
-        listBox.innerHTML = `<div class="p-4 rounded-xl surface-subtle text-center text-[11px] text-muted">Nenhuma entrega do Moodle importada ainda. Siga os 3 passos abaixo para trazer tudo do AVA.</div>`;
+        listBox.innerHTML = `<div class="p-3.5 rounded-xl surface-subtle text-center text-[11px] text-muted">Nenhuma entrega do AVA sincronizada ainda. Toque em <strong>Sincronizar AVA</strong> acima.</div>`;
         return;
       }
       if (!overdue.length) {
-        listBox.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-500/10 text-emerald-500 text-xs font-bold">✓ Nada atrasado nas entregas importadas do Moodle.</div>`;
+        listBox.innerHTML = `<div class="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 text-xs font-bold">✓ Nenhuma entrega atrasada nos últimos 7 dias.</div>`;
         return;
       }
       const groups = {};
@@ -3917,7 +4006,7 @@
         (groups[key] = groups[key] || []).push(t);
       });
       listBox.innerHTML = `
-        <p class="text-[11px] font-extrabold text-rose-500 uppercase tracking-wider">Você está devendo ${overdue.length} entrega(s)</p>
+        <p class="text-[11px] font-extrabold text-rose-500 uppercase tracking-wider">Pendentes em atraso — até 7 dias (${overdue.length})</p>
         ${Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length).map(name => `
           <div class="p-3 rounded-xl surface-subtle border-l-4 border-l-rose-500 space-y-1.5">
             <p class="text-xs font-extrabold">${escapeHTML(name)} <span class="text-muted font-semibold">(${groups[name].length})</span></p>
@@ -3963,40 +4052,48 @@
       const stFilter = document.getElementById('moodle-filter-status')?.value || 'pending';
 
       let list = state.tasks.filter(t => t.source === 'moodle');
-      if (stFilter === 'pending') list = list.filter(t => t.status !== 'done');
-      if (stFilter === 'overdue') list = list.filter(t => t.status !== 'done' && daysUntil(t.dueDate) < 0);
+      if (stFilter === 'pending') list = list.filter(isTaskPendingActive);
+      if (stFilter === 'overdue') list = list.filter(t => isTaskPendingActive(t) && daysUntil(t.dueDate) < 0);
       if (stFilter === 'done') list = list.filter(t => t.status === 'done');
+      if (stFilter === 'expired') list = list.filter(isMoodleExpiredOver7Days);
       if (search) list = list.filter(t => normalizeText(t.title + ' ' + t.description).includes(search));
       list.sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
 
       const box = document.getElementById('moodle-list');
       if (!list.length) {
-        box.innerHTML = `<div class="p-8 rounded-xl surface-subtle text-center text-xs text-muted">Nenhuma entrega do Moodle neste filtro.</div>`;
+        box.innerHTML = `<div class="p-6 rounded-xl surface-subtle text-center text-xs text-muted">Nenhuma entrega do AVA neste filtro.</div>`;
         return;
       }
 
       box.innerHTML = list.map(t => {
         const done = t.status === 'done';
+        const expired = isMoodleExpiredOver7Days(t);
         const diff = daysUntil(t.dueDate);
-        const opts = ['<option value="">Vincular disciplina...</option>'].concat(
+        const opts = ['<option value="">Vincular matéria...</option>'].concat(
           state.subjects.map(s => `<option value="${escapeHTML(s.id)}" ${t.subjectId === s.id ? 'selected' : ''}>${escapeHTML(s.name)}</option>`)
         ).join('');
+        const statusText = done
+          ? 'Concluída'
+          : expired
+            ? 'Encerrada (+7d • não pendente)'
+            : escapeHTML(formatDueLabel(t.dueDate));
+        const statusCls = (!done && !expired && diff < 0) ? 'text-rose-500' : 'text-muted';
         return `
-          <div class="p-3.5 rounded-xl surface-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${done ? 'opacity-60' : ''}">
+          <div class="p-3 sm:p-3.5 rounded-xl surface-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${(done || expired) ? 'opacity-65' : ''}">
             <div class="flex items-start gap-2.5 min-w-0">
               <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleTaskDoneQuick('${escapeHTML(t.id)}')"
                 class="mt-0.5 w-4 h-4 accent-orange-500 rounded cursor-pointer shrink-0" />
               <div class="min-w-0">
                 <p class="text-xs sm:text-sm font-bold ${done ? 'line-through' : ''}">${escapeHTML(t.title)}</p>
-                ${t.description ? `<p class="text-[11px] text-muted mt-0.5">${escapeHTML(t.description)}</p>` : ''}
-                <p class="text-[11px] mt-1 font-semibold ${!done && diff < 0 ? 'text-rose-500' : 'text-muted'}">
-                  📅 ${formatDateBR(t.dueDate)} • ${done ? 'Concluída' : escapeHTML(formatDueLabel(t.dueDate))}
+                ${t.description ? `<p class="text-[11px] text-muted mt-0.5 truncate">${escapeHTML(t.description)}</p>` : ''}
+                <p class="text-[11px] mt-1 font-semibold ${statusCls}">
+                  📅 ${formatDateBR(t.dueDate)} • ${statusText}
                 </p>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0 pl-6 sm:pl-0">
               <select onchange="linkMoodleSubject('${escapeHTML(t.id)}', this.value)"
-                class="px-2.5 py-1.5 rounded-lg text-[11px] surface-card outline-none max-w-[180px]">
+                class="px-2.5 py-1.5 rounded-lg text-[11px] surface-card outline-none flex-1 sm:flex-none max-w-[200px]">
                 ${opts}
               </select>
               <button type="button" onclick="deleteTask('${escapeHTML(t.id)}')"
@@ -4377,6 +4474,7 @@
       setSessionToken('suap', '');
       setSessionToken('ava', '');
       SafeStorage.set('radar_estudante_consent_v1', '');
+      SafeStorage.set('radar_keep_login_24h_v1', '');
       saveState();
       closeModal('modal-settings');
       renderAll();
@@ -4391,16 +4489,124 @@
             Tudo passa pelo servidor local (servidor.ps1), que só fala com os dois sites oficiais.
        ========================================================================= */
     const SESSION_KEYS = { suap: 'radar_suap_token', ava: 'radar_ava_token' };
+    const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas para quem usa o aplicativo
+    const KEEP_24H_PREF_KEY = 'radar_keep_login_24h_v1';
+
+    function isInstalledAppMode() {
+      try {
+        if (window.navigator.standalone === true) return true;
+        if (window.matchMedia && (
+          window.matchMedia('(display-mode: standalone)').matches ||
+          window.matchMedia('(display-mode: fullscreen)').matches ||
+          window.matchMedia('(display-mode: minimal-ui)').matches ||
+          window.matchMedia('(display-mode: window-controls-overlay)').matches
+        )) return true;
+        if (document.referrer && document.referrer.startsWith('android-app://')) return true;
+      } catch (e) {}
+      return false;
+    }
+
+    function isMobileDevice() {
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    }
+
+    function shouldKeepSession24h() {
+      const saved = SafeStorage.get(KEEP_24H_PREF_KEY);
+      if (saved === '1') return true;
+      if (saved === '0') return false;
+      return isInstalledAppMode() || isMobileDevice();
+    }
+
+    function clearRawSessionKey(key) {
+      try { window.localStorage.removeItem(key); } catch (e) {}
+      try { window.sessionStorage.removeItem(key); } catch (e) {}
+      delete memStore[key];
+    }
+
+    function getSessionRecord(which) {
+      const key = SESSION_KEYS[which];
+      if (!key) return null;
+      let raw = null;
+      try { raw = window.localStorage.getItem(key); } catch (e) {}
+      if (!raw) {
+        try { raw = window.sessionStorage.getItem(key); } catch (e) {}
+      }
+      if (!raw) raw = memStore[key] || null;
+      if (!raw) return null;
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.token) {
+          if (!parsed.expiresAt || Date.now() >= Number(parsed.expiresAt)) {
+            clearRawSessionKey(key);
+            return null;
+          }
+          return { token: String(parsed.token), expiresAt: Number(parsed.expiresAt) };
+        }
+      } catch (e) {
+        // Compatibilidade caso exista token legado simples na aba atual
+        const expiresAt = Date.now() + SESSION_TTL_MS;
+        return { token: String(raw), expiresAt };
+      }
+      clearRawSessionKey(key);
+      return null;
+    }
 
     function getSessionToken(which) {
-      try { return window.sessionStorage.getItem(SESSION_KEYS[which]) || ''; }
-      catch (e) { return memStore[SESSION_KEYS[which]] || ''; }
+      const rec = getSessionRecord(which);
+      return rec ? rec.token : '';
     }
-    function setSessionToken(which, token) {
-      try {
-        if (token) window.sessionStorage.setItem(SESSION_KEYS[which], token);
-        else window.sessionStorage.removeItem(SESSION_KEYS[which]);
-      } catch (e) { memStore[SESSION_KEYS[which]] = token || ''; }
+
+    function setSessionToken(which, token, opts = {}) {
+      const key = SESSION_KEYS[which];
+      if (!key) return;
+      if (!token) {
+        clearRawSessionKey(key);
+        syncSessionIndicators();
+        return;
+      }
+      const prev = opts.preserveExpiry ? getSessionRecord(which) : null;
+      const expiresAt = (prev && prev.expiresAt) ? prev.expiresAt : (Date.now() + SESSION_TTL_MS);
+      const payload = JSON.stringify({ token: String(token), expiresAt });
+
+      clearRawSessionKey(key);
+      if (shouldKeepSession24h()) {
+        try { window.localStorage.setItem(key, payload); }
+        catch (e) { memStore[key] = payload; }
+      } else {
+        try { window.sessionStorage.setItem(key, payload); }
+        catch (e) { memStore[key] = payload; }
+      }
+      syncSessionIndicators();
+    }
+
+    function onKeep24hToggle(checked) {
+      SafeStorage.set(KEEP_24H_PREF_KEY, checked ? '1' : '0');
+      ['suap', 'ava'].forEach(which => {
+        const rec = getSessionRecord(which);
+        if (rec) setSessionToken(which, rec.token, { preserveExpiry: true });
+      });
+      refreshConnectUI();
+    }
+
+    function formatSessionRemaining(expiresAt) {
+      const diffMs = Math.max(0, Number(expiresAt) - Date.now());
+      const mins = Math.ceil(diffMs / 60000);
+      if (mins < 60) return `${mins}m`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+    }
+
+    function syncSessionIndicators() {
+      const hasAny = Boolean(getSessionRecord('suap') || getSessionRecord('ava'));
+      const mobDot = document.getElementById('mob-login-active-dot');
+      if (mobDot) mobDot.classList.toggle('hidden', !hasAny);
+      const hdrDot = document.getElementById('header-session-dot');
+      if (hdrDot) {
+        hdrDot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-slate-900 ' +
+          (hasAny ? 'bg-emerald-400' : 'bg-slate-400');
+      }
     }
 
     function isRelayContext() {
@@ -4473,12 +4679,25 @@
     }
 
     function refreshConnectUI() {
+      const keepChk = document.getElementById('conn-keep-24h');
+      if (keepChk) keepChk.checked = shouldKeepSession24h();
+      const appBadge = document.getElementById('conn-app-mode-badge');
+      if (appBadge) appBadge.classList.toggle('hidden', !isInstalledAppMode());
+
       ['suap', 'ava'].forEach(which => {
-        const has = !!getSessionToken(which);
-        document.getElementById(`conn-${which}-session`)?.classList.toggle('hidden', !has);
+        const rec = getSessionRecord(which);
+        const has = !!rec;
+        const sessEl = document.getElementById(`conn-${which}-session`);
+        if (sessEl) {
+          sessEl.classList.toggle('hidden', !has);
+          if (has) {
+            sessEl.textContent = `✓ Ativa (${formatSessionRemaining(rec.expiresAt)} restantes)`;
+          }
+        }
         document.getElementById(`conn-` + which + `-sync`)?.classList.toggle('hidden', !has);
         document.getElementById(`conn-${which}-out`)?.classList.toggle('hidden', !has);
       });
+      syncSessionIndicators();
     }
 
     const EYE_OPEN_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -4575,7 +4794,7 @@
         const alt = `${scheme === 'JWT' ? 'Bearer' : 'JWT'} ${tok}`;
         const res2 = await call(alt);
         if (res2.ok || res2.status === 404) {
-          setSessionToken('suap', alt);
+          setSessionToken('suap', alt, { preserveExpiry: true });
           res = res2;
         }
       }
@@ -4843,7 +5062,7 @@
     async function syncAvaWithSession(opts = {}) {
       if (!opts.silent) setConnMsg('ava', 'Buscando entregas pendentes...', 'info');
       try {
-        const from = Math.floor(Date.now() / 1000) - 120 * 86400; // inclui atrasadas dos últimos 120 dias
+        const from = Math.floor(Date.now() / 1000) - 14 * 86400; // janela recente (regra ativa: atrasos > 7 dias não ficam pendentes)
         const fetched = [];
         let afterId = 0;
         for (let page = 0; page < 10; page++) {
@@ -4868,11 +5087,17 @@
           };
         });
 
-        // O que sumiu da lista de pendências (já entregue) e veio do AVA antes => marca como feito
+        // O que sumiu da lista de pendências dentro da janela ativa (já entregue) => marca como feito
         const returnedUids = new Set(events.map(e => e.uidIcs));
         let autoDone = 0;
         state.tasks.forEach(t => {
-          if (t.source === 'moodle' && /^ava-/.test(t.uidIcs || '') && !returnedUids.has(t.uidIcs) && t.status !== 'done') {
+          if (
+            t.source === 'moodle' &&
+            /^ava-/.test(t.uidIcs || '') &&
+            !returnedUids.has(t.uidIcs) &&
+            t.status !== 'done' &&
+            !isMoodleExpiredOver7Days(t)
+          ) {
             t.status = 'done';
             autoDone++;
           }
@@ -4881,8 +5106,9 @@
         importMoodleEvents(events, { silent: opts.silent });
         if (!opts.silent) {
           closeModal('modal-connect');
-          const overdue = events.filter(e => daysUntil(e.dueDate) < 0).length;
-          setConnMsg('ava', `${events.length} pendência(s) no AVA, ${overdue} atrasada(s)${autoDone ? `, ${autoDone} já entregue(s)` : ''}.`, 'ok');
+          const activeEvents = events.filter(e => daysUntil(e.dueDate) >= -AVA_MAX_OVERDUE_DAYS);
+          const overdue = activeEvents.filter(e => daysUntil(e.dueDate) < 0).length;
+          setConnMsg('ava', `${activeEvents.length} pendência(s) ativa(s) no AVA, ${overdue} atrasada(s) até 7d${autoDone ? `, ${autoDone} já entregue(s)` : ''}.`, 'ok');
           switchTab('moodle');
         }
       } catch (e) {
@@ -5264,6 +5490,15 @@
       }
     }
 
+    window.addEventListener('appinstalled', () => {
+      SafeStorage.set(KEEP_24H_PREF_KEY, '1');
+      ['suap', 'ava'].forEach(which => {
+        const rec = getSessionRecord(which);
+        if (rec) setSessionToken(which, rec.token, { preserveExpiry: true });
+      });
+      refreshConnectUI();
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
       const dateInput = document.getElementById('ex-date');
       if (dateInput && !dateInput.value) dateInput.value = addDaysISO(3);
@@ -5286,14 +5521,19 @@
       }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
+          syncSessionIndicators();
           checkDailyDueReminders();
           runSilentBackgroundCheck(false);
         }
       });
       syncPomoUI();
+      syncSessionIndicators();
       setupBackgroundCheckTimer();
       switchTab(state.activeTab || 'overview');
       setTimeout(checkDailyDueReminders, 1200);
+      if (getSessionToken('suap') || getSessionToken('ava')) {
+        setTimeout(() => runSilentBackgroundCheck(false), 1600);
+      }
     });
   </script>
 </body>
