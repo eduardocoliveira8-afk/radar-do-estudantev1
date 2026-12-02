@@ -1,6 +1,6 @@
 // Service Worker — Radar do Estudante (App Local / PWA + Notificações)
 // Mantém a interface disponível offline no celular/PC e nunca armazena chamadas de login/API.
-const CACHE_NAME = 'radar-estudante-ifmg-pwa-v5';
+const CACHE_NAME = 'radar-estudante-ifmg-pwa-v6';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {

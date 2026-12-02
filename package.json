@@ -1,0 +1,15 @@
+{
+  "name": "radar-do-estudante",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Organizador estudantil independente para boletim trimestral, simulador de metas, prazos do Moodle e Kanban.",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check sw.js",
+    "lint": "node --check server.js && node --check sw.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
