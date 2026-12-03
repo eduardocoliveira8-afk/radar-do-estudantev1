@@ -1,4 +1,3 @@
-[ai_studio_code.txt](https://github.com/user-attachments/files/35763163/ai_studio_code.txt)
 # Radar do Estudante (Não Oficial)
 
 Organizador estudantil independente em formato **PWA (Progressive Web App)** criado para facilitar o acompanhamento de **notas trimestrais**, **distribuição de pontos**, **frequência**, **prazos do Moodle (AVA)** e **tarefas fora do AVA** em um só lugar.
@@ -9,7 +8,8 @@ Organizador estudantil independente em formato **PWA (Progressive Web App)** cri
 
 ## Principais Funcionalidades
 
-- **Visão Geral & Radar de Prioridade:** Mostra aprovação por disciplina, média geral, margem de faltas (limite de 25%), pendências abertas e quais matérias precisam de mais pontos para bater a meta.
+- **Visão Geral & Radar de Prioridade:** Mostra aprovação por disciplina, média geral, margem de faltas (limite de 25%), pendências abertas, aula em andamento/próxima aula e quais matérias precisam de mais pontos para bater a meta.
+- **Grade Horária Semanal (Integrada ao SUAP):** Carrega automaticamente suas aulas, salas e professores direto do login do SUAP (turmas virtuais), vinculando cada aula ao boletim e destacando em tempo real a aula atual (com barra de progresso) e a próxima do dia — também aceita colagem de códigos do SUAP (`2M12`, `3T34`) e edição manual.
 - **Boletim Trimestral & Recuperação:** Calcula automaticamente a nota prevalecente de cada trimestre (comparando a nota regular com a recuperação) e o total acumulado rumo à meta de aprovação.
 - **Distribuição de Pontos (Ganhos, Perdidos e Em Jogo):** Dentro do modal **Detalhar**, acompanha cada avaliação parcial (provas, trabalhos, listas), mostrando exatamente quantos pontos você já garantiu, quantos perdeu e quantos ainda estão em jogo — com suporte a importação/colagem do SUAP e edição manual.
 - **Importação de Boletim PDF do SUAP:** Permite arrastar o PDF do boletim para extrair disciplinas, notas e frequência geral automaticamente no navegador.
