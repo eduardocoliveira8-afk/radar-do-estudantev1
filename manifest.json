@@ -1,0 +1,26 @@
+{
+  "name": "Radar do Estudante (Não Oficial)",
+  "short_name": "Radar Estudante",
+  "description": "Organizador estudantil independente para boletim trimestral, detalhamento de notas, prazos do Moodle e Kanban.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070b12",
+  "theme_color": "#070b12",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230d9488'/%3E%3Cstop offset='55%25' stop-color='%230f3d44'/%3E%3Cstop offset='100%25' stop-color='%23091624'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2334d399' stop-opacity='0.45'/%3E%3Cstop offset='100%25' stop-color='%2334d399' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='44' fill='url(%23g)'/%3E%3Cpath d='M96 96L96 34A62 62 0 0 1 158 96Z' fill='url(%23s)'/%3E%3Ccircle cx='96' cy='96' r='61' fill='none' stroke='rgba(255,255,255,0.24)' stroke-width='6'/%3E%3Cpath d='M96 35A61 61 0 0 1 157 96' fill='none' stroke='%235eead4' stroke-width='7.5' stroke-linecap='round'/%3E%3Ccircle cx='96' cy='96' r='33' fill='none' stroke='rgba(255,255,255,0.48)' stroke-width='6'/%3E%3Cpath d='M96 96L137 55' stroke='%23ffffff' stroke-width='9.5' stroke-linecap='round'/%3E%3Ccircle cx='96' cy='96' r='11' fill='%23ffffff'/%3E%3Ccircle cx='137' cy='55' r='13' fill='%2334d399' stroke='%23ffffff' stroke-width='6'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230d9488'/%3E%3Cstop offset='55%25' stop-color='%230f3d44'/%3E%3Cstop offset='100%25' stop-color='%23091624'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2334d399' stop-opacity='0.45'/%3E%3Cstop offset='100%25' stop-color='%2334d399' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='118' fill='url(%23g)'/%3E%3Cpath d='M256 256L256 91A165 165 0 0 1 421 256Z' fill='url(%23s)'/%3E%3Ccircle cx='256' cy='256' r='162' fill='none' stroke='rgba(255,255,255,0.24)' stroke-width='16'/%3E%3Cpath d='M256 94A162 162 0 0 1 418 256' fill='none' stroke='%235eead4' stroke-width='20' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='256' r='88' fill='none' stroke='rgba(255,255,255,0.48)' stroke-width='16'/%3E%3Cpath d='M256 256L365 147' stroke='%23ffffff' stroke-width='26' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='256' r='29' fill='%23ffffff'/%3E%3Ccircle cx='365' cy='147' r='34' fill='%2334d399' stroke='%23ffffff' stroke-width='16'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
