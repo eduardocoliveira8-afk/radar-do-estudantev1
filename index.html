@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' 'unsafe-inline' blob: file: https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' file: https://fonts.googleapis.com; font-src 'self' data: file: https://fonts.gstatic.com; img-src 'self' data: blob: file: https://*.ifmg.edu.br https://*.googleusercontent.com https://*.google.com https://books.google.com https://i.ytimg.com https://*.ytimg.com; media-src 'self' data: blob: file:; worker-src 'self' blob: file: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com https://accounts.google.com https://*.firebaseapp.com; connect-src 'self' blob: data: file: https: wss://*.firebaseio.com http://localhost:* http://127.0.0.1:*; object-src 'none';" />
+  <meta name="theme-color" content="#0a0c10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Radar IFMG" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230d9488'/%3E%3Cstop offset='55%25' stop-color='%230f3d44'/%3E%3Cstop offset='100%25' stop-color='%23091624'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2334d399' stop-opacity='0.45'/%3E%3Cstop offset='100%25' stop-color='%2334d399' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='1' y='1' width='62' height='62' rx='16' fill='url(%23g)' stroke='rgba(255,255,255,0.2)' stroke-width='2'/%3E%3Cpath d='M32 32L32 11A21 21 0 0 1 53 32Z' fill='url(%23s)'/%3E%3Ccircle cx='32' cy='32' r='20.5' fill='none' stroke='rgba(255,255,255,0.24)' stroke-width='2'/%3E%3Cpath d='M32 11.5A20.5 20.5 0 0 1 52.5 32' fill='none' stroke='%235eead4' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='11' fill='none' stroke='rgba(255,255,255,0.48)' stroke-width='2'/%3E%3Cpath d='M32 32L45.5 18.5' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='3.6' fill='%23ffffff'/%3E%3Ccircle cx='45.5' cy='18.5' r='4.2' fill='%2334d399' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="logo-radar.png" />
+  <title>Radar do Estudante (Não Oficial)</title>
+  <meta name="description" content="Organizador estudantil independente para boletim trimestral, detalhamento de notas, horários, Moodle e ferramentas de estudo." />
+  <meta property="og:title" content="Radar do Estudante (Não Oficial)" />
+  <meta property="og:description" content="Organizador estudantil independente para boletim trimestral, detalhamento de notas, horários, Moodle e ferramentas de estudo." />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              display: ['"Outfit"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+            },
+            colors: {
+              indigo: {
+                50: '#f0f9ff',
+                100: '#e0f2fe',
+                200: '#bae6fd',
+                300: '#7dd3fc',
+                400: 'rgb(var(--indigo-400) / <alpha-value>)',
+                500: '#0ea5e9',
+                600: '#0284c7',
+                700: '#0369a1',
+                800: '#075985',
+                900: '#0c4a6e',
+                950: '#082f49'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- PDF.js + Worker pré-carregado (funciona direto em file:// sem bloqueio de CORS) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
+    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
+    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'"></script>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-500/25">
+
+  <!-- Indicadores nativos invisíveis em repouso (Pull-to-refresh, Offline, Nova versão PWA) -->
+  <div id="ptr-indicator" aria-hidden="true"
+    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full surface-card shadow-lg text-[11px] font-medium text-muted">
+    <svg id="ptr-spinner" class="w-3.5 h-3.5 text-teal-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+    <span id="ptr-label">Puxe para atualizar</span>
+  </div>
+  <div id="offline-banner" role="status" aria-live="polite"
+    class="hidden fixed top-[3.75rem] left-1/2 -translate-x-1/2 z-40 items-center gap-2 px-3 py-1 rounded-full bg-amber-500/95 text-slate-950 text-[11px] font-semibold shadow-md backdrop-blur-md">
+    <span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span>
+    <span>Sem internet · exibindo dados salvos</span>
+  </div>
+  <div id="pwa-update-banner" role="status" aria-live="polite"
+    class="hidden fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 items-center gap-3 px-3.5 py-2 rounded-full surface-card shadow-xl border text-xs" style="border-color: var(--border-subtle);">
+    <span class="font-medium whitespace-nowrap">Nova versão pronta</span>
+    <button type="button" onclick="applyPwaUpdateNow()"
+      class="px-2.5 py-1 rounded-full bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-semibold transition whitespace-nowrap">
+      Atualizar
+    </button>
+    <button type="button" onclick="dismissPwaUpdateBanner()" aria-label="Fechar aviso de atualização"
+      class="text-muted hover:text-[var(--text-main)] text-xs leading-none px-0.5">✕</button>
+  </div>
+
+  <!-- ==================== CABEÇALHO MINIMALISTA EM LINHA ÚNICA ==================== -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl header-glass">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <!-- Zona 1: Marca -->
+      <div class="flex items-center gap-2.5 min-w-0 shrink">
+        <div class="relative w-7 h-7 rounded-lg shrink-0">
+          <svg class="w-full h-full rounded-lg block" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="radar-brand-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0d9488" />
+                <stop offset="55%" stop-color="#0f3d44" />
+                <stop offset="100%" stop-color="#091624" />
+              </linearGradient>
+              <linearGradient id="radar-brand-sweep" x1="32" y1="11" x2="53" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#34d399" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" fill="url(#radar-brand-bg)" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+            <path d="M32 32L32 11.5A20.5 20.5 0 0 1 52.5 32Z" fill="url(#radar-brand-sweep)" />
+            <circle cx="32" cy="32" r="20.5" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+            <path d="M32 11.5A20.5 20.5 0 0 1 52.5 32" stroke="#5eead4" stroke-width="2.6" stroke-linecap="round" />
+            <circle cx="32" cy="32" r="11" stroke="rgba(255,255,255,0.48)" stroke-width="2" />
+            <path d="M32 32L45.5 18.5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="32" cy="32" r="3.6" fill="#ffffff" />
+            <circle cx="45.5" cy="18.5" r="4.2" fill="#34d399" stroke="#ffffff" stroke-width="2" />
+          </svg>
+          <span id="header-session-dot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[var(--bg-app)]"></span>
+        </div>
+        <h1 class="font-display text-sm sm:text-[15px] font-semibold tracking-tight whitespace-nowrap truncate">Radar do Estudante</h1>
+        <span id="header-student-subtitle" class="hidden"></span>
+      </div>
+
+      <!-- Zona 2: Navegação limpa em tipografia pura (Desktop / Tablet) -->
+      <nav class="hidden sm:flex items-center gap-0.5 overflow-x-auto no-scrollbar" aria-label="Abas principais">
+        <button type="button" onclick="switchTab('overview')" data-tab="overview" class="nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap shrink-0 transition">
+          <span>Visão Geral</span>
+        </button>
+        <button type="button" onclick="switchTab('suap')" data-tab="suap" class="nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap shrink-0 transition">
+          <span>Boletim</span>
+          <span id="badge-tab-suap" class="hidden text-[11px] font-mono opacity-55 tabular-nums">0</span>
+        </button>
+        <button type="button" onclick="switchTab('schedule')" data-tab="schedule" class="nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap shrink-0 transition">
+          <span>Horários</span>
+          <span id="badge-tab-schedule" class="hidden text-[11px] font-mono opacity-55 tabular-nums">0</span>
+        </button>
+        <button type="button" onclick="switchTab('moodle')" data-tab="moodle" class="nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap shrink-0 transition">
+          <span>Moodle</span>
+          <span id="badge-tab-moodle" class="hidden text-[11px] font-mono opacity-55 tabular-nums">0</span>
+        </button>
+        <button type="button" onclick="switchTab('options')" data-tab="options" class="nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap shrink-0 transition">
+          <span>Opções</span>
+        </button>
+      </nav>
+
+      <!-- Zona 3: Utilitários essenciais + 1 ação principal -->
+      <div class="flex items-center gap-1 shrink-0 relative">
+        <button type="button" onclick="openToolPanel('study-ai')" title="Central de Estudos, IA, OCR e Pomodoro"
+          class="inline-flex items-center gap-1 px-2 sm:px-2.5 h-8 rounded-lg text-xs font-semibold text-teal-500 hover:bg-teal-500/10 transition" aria-label="Abrir Estudos">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+          <span class="hidden md:inline">Estudos</span>
+        </button>
+
+        <button type="button" onclick="openGlobalSearchModal()" title="Busca rápida (Ctrl+K)"
+          class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-muted hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] transition" aria-label="Busca rápida">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+
+        <button type="button" onclick="openNotificationsModal()" title="Notificações e alertas"
+          class="relative w-8 h-8 inline-flex items-center justify-center rounded-lg text-muted hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] transition" aria-label="Notificações">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notif-unread-badge" class="hidden absolute top-1 right-1 min-w-[14px] h-3.5 px-1 rounded-full text-[9px] font-bold bg-rose-500 text-white items-center justify-center">0</span>
+        </button>
+
+        <button type="button" onclick="openSettingsModal()" title="Configurações, tema e privacidade"
+          class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-muted hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] transition" aria-label="Configurações">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+
+        <button type="button" id="pwa-install-btn" onclick="triggerPwaInstall()" title="Instalar aplicativo"
+          class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-teal-500 hover:bg-teal-500/10 transition whitespace-nowrap">
+          <span>Instalar</span>
+        </button>
+
+        <button type="button" onclick="openConnectModal()" title="Entrar com o SUAP" aria-label="Entrar com o SUAP"
+          class="relative ml-1 inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition whitespace-nowrap shrink-0">
+          <span>Conectar</span>
+          <span id="mob-login-active-dot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[var(--bg-app)]"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-24 sm:pb-14 space-y-6 sm:space-y-8">
+
+    <!-- ==================== ABA 1: VISÃO GERAL ==================== -->
+    <section id="tab-overview" class="space-y-6 animate-view">
+      <!-- Modo Dia de Prova automático (só aparece quando há prova hoje) -->
+      <div id="overview-exam-day-banner" class="hidden"></div>
+
+      <!-- Faixa única e limpa de 4 métricas -->
+      <div id="overview-cards" class="rounded-2xl border grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden" style="background-color: var(--border-subtle); border-color: var(--border-subtle);"></div>
+
+      <!-- Novidades da Última Sincronização (só aparece quando há novidades) -->
+      <div id="overview-sync-diff-banner" class="hidden"></div>
+
+      <!-- Faixa contextual discreta: Aula de agora · Intensidade da semana · Próximo feriado -->
+      <div id="overview-schedule-strip" class="hidden"></div>
+
+      <!-- Painel Hoje integrado na Visão Geral (Aulas do dia com botão Faltei + Checklist rápido) -->
+      <div id="overview-today-panel" class="hidden"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Radar de Prioridade + O que estudar primeiro hoje -->
+        <div class="lg:col-span-5 surface-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold tracking-tight">Prioridades</h2>
+            <span id="radar-count-badge" class="text-xs font-mono text-muted tabular-nums"></span>
+          </div>
+          <div id="overview-study-first" class="hidden"></div>
+          <div id="priority-radar-list" class="divide-y divide-hairline max-h-[380px] overflow-y-auto flex-1"></div>
+        </div>
+
+        <!-- Próximas Entregas -->
+        <div class="lg:col-span-7 surface-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold tracking-tight">Próximas entregas</h2>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="setOverviewFilter('all')" data-ovf="all" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition">Todas</button>
+              <button type="button" onclick="setOverviewFilter('urgent')" data-ovf="urgent" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition">Urgentes</button>
+              <button type="button" onclick="setOverviewFilter('moodle')" data-ovf="moodle" class="ovf-btn px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition">AVA</button>
+              <button type="button" onclick="openQuickAddModal()" title="Nova tarefa rápida (Alt+N)"
+                class="ml-1 px-2.5 py-1 rounded-lg text-xs font-medium text-teal-500 hover:bg-teal-500/10 transition whitespace-nowrap">+ Nova</button>
+            </div>
+          </div>
+          <div id="overview-timeline" class="divide-y divide-hairline max-h-[380px] overflow-y-auto flex-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 2: BOLETIM & NOTAS (SUAP) ==================== -->
+    <section id="tab-suap" class="hidden space-y-6 animate-view">
+      <!-- Barra única e limpa: Frequência + Ações principais -->
+      <div class="surface-card rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div id="suap-absence-bar" class="flex-1 min-w-0"></div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" onclick="openConnectModal('suap')"
+            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition whitespace-nowrap">
+            Sincronizar SUAP
+          </button>
+          <label class="px-3 py-2 rounded-lg text-xs font-medium surface-subtle hover:border-teal-500/40 transition cursor-pointer whitespace-nowrap">
+            <input id="quick-suap-pdf-file" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleQuickBoletimPdfUpload(event)" />
+            Importar PDF
+          </label>
+          <button type="button" onclick="openSubjectModal(null)"
+            class="px-2.5 py-2 rounded-lg text-xs font-medium text-muted hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] transition whitespace-nowrap">
+            + Matéria
+          </button>
+          <button type="button" onclick="openImportModal()"
+            class="px-2.5 py-2 rounded-lg text-xs font-medium text-muted hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] transition whitespace-nowrap">
+            Colar
+          </button>
+        </div>
+      </div>
+
+      <!-- Boletim Trimestral Unificado (Filtros + Tabela em 1 único container limpo) -->
+      <div class="surface-card rounded-2xl overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b flex flex-col md:flex-row md:items-center justify-between gap-3" style="border-color: var(--border-subtle);">
+          <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+            <h2 class="text-sm font-bold">Boletim</h2>
+            <span id="suap-meta-pill" class="text-xs text-muted"></span>
+            <span id="suap-last-import-badge" class="hidden text-[11px] text-emerald-500 font-medium"></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="setSuapFilter('all')" data-spf="all" class="spf-btn px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition">Todas</button>
+              <button type="button" onclick="setSuapFilter('approved')" data-spf="approved" class="spf-btn px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition">Aprovadas</button>
+              <button type="button" onclick="setSuapFilter('close')" data-spf="close" class="spf-btn px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition">Quase lá</button>
+              <button type="button" onclick="setSuapFilter('need')" data-spf="need" class="spf-btn px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition">Foco</button>
+            </div>
+            <input id="suap-search" type="text" placeholder="Filtrar..." oninput="renderSuapTab()"
+              class="px-3 py-1.5 rounded-lg text-xs surface-subtle outline-none focus:ring-2 focus:ring-teal-500 w-36 sm:w-44" />
+            <select id="suap-sort" onchange="renderSuapTab()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium surface-subtle outline-none">
+              <option value="name">A–Z</option>
+              <option value="lowest">Menor nota</option>
+              <option value="highest">Maior nota</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Visão Mobile Clean -->
+        <div id="suap-mobile-list" class="sm:hidden divide-y divide-hairline"></div>
+
+        <!-- Visão Desktop/Tablet em Tabela -->
+        <div class="hidden sm:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="suap-table-head"></thead>
+            <tbody id="suap-table-body" class="divide-y divide-hairline"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 3: MOODLE (AVA) ==================== -->
+    <section id="tab-moodle" class="hidden space-y-6 animate-view">
+      <!-- Container único e limpo do Moodle -->
+      <div class="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b" style="border-color: var(--border-subtle);">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-3">
+              <h2 class="text-sm font-semibold">Moodle (AVA)</h2>
+              <a id="moodle-open-btn" href="https://ava.betim.ifmg.edu.br/moodle/" target="_blank" rel="noopener noreferrer"
+                class="text-xs font-medium text-teal-500 hover:underline whitespace-nowrap">
+                Abrir AVA ↗
+              </a>
+            </div>
+            <div id="moodle-debt-summary" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted"></div>
+            <p id="moodle-rule-note" class="hidden"></p>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <div id="moodle-quick-links" class="hidden"></div>
+            <button type="button" onclick="openQuickAddModal()"
+              class="px-3 py-2 rounded-lg text-xs font-medium text-muted hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)] transition whitespace-nowrap">
+              + Nova
+            </button>
+            <button type="button" onclick="openConnectModal('ava')"
+              class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition whitespace-nowrap">
+              Sincronizar AVA
+            </button>
+          </div>
+        </div>
+
+        <!-- Bloco de atrasadas (só aparece quando realmente existem atrasadas) -->
+        <div id="moodle-debt-list" class="space-y-2 empty:hidden"></div>
+
+        <!-- Seletor Entregas / Notas do AVA / Provas & Trabalhos -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style="border-color: var(--border-subtle);">
+          <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl surface-subtle">
+            <button id="moodle-subtab-tasks" type="button" onclick="setMoodleSubTab('tasks')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-[var(--bg-card)] text-[var(--text-main)]">
+              Entregas
+            </button>
+            <button id="moodle-subtab-grades" type="button" onclick="setMoodleSubTab('grades')"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-[var(--text-main)] transition">
+              Notas do AVA
+            </button>
+            <button id="moodle-subtab-extra" type="button" onclick="setMoodleSubTab('extra')"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-[var(--text-main)] transition">
+              Provas &amp; Trabalhos
+            </button>
+          </div>
+          <div id="moodle-grades-actions" class="hidden flex items-center gap-2">
+            <button id="moodle-sync-grades-btn" type="button" onclick="syncAvaGradesToSubjects({ silent: false })"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium surface-subtle hover:border-teal-500/40 transition whitespace-nowrap">
+              Atualizar notas
+            </button>
+          </div>
+        </div>
+
+        <!-- Visão: Entregas -->
+        <div id="moodle-view-tasks" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input id="moodle-search" type="text" placeholder="Buscar entrega..." oninput="renderMoodleTab()"
+              class="px-3 py-1.5 rounded-lg text-xs surface-subtle outline-none focus:ring-2 focus:ring-teal-500 flex-1 sm:flex-none sm:w-56" />
+            <select id="moodle-filter-status" onchange="renderMoodleTab()"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium surface-subtle outline-none">
+              <option value="pending">Pendentes</option>
+              <option value="overdue">Atrasadas (até 7d)</option>
+              <option value="done">Concluídas</option>
+              <option value="expired">Encerradas (&gt; 7d)</option>
+              <option value="all">Todas</option>
+            </select>
+          </div>
+
+          <div id="moodle-list" class="divide-y divide-hairline"></div>
+        </div>
+
+        <!-- Visão: Notas do AVA -->
+        <div id="moodle-view-grades" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input id="moodle-grades-search" type="text" placeholder="Filtrar disciplina ou atividade..." oninput="renderAvaGradesSection()"
+              class="px-3 py-1.5 rounded-lg text-xs surface-subtle outline-none focus:ring-2 focus:ring-teal-500 flex-1 sm:flex-none sm:w-64" />
+            <p id="moodle-grades-summary" class="text-[11px] text-muted tabular-nums"></p>
+          </div>
+          <div id="moodle-grades-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Visão: Provas & Trabalhos (Fora do AVA) -->
+        <div id="moodle-view-extra" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input id="moodle-extra-search" type="text" placeholder="Buscar prova, trabalho ou lista..." oninput="renderExtraTasksSection()"
+              class="px-3 py-1.5 rounded-lg text-xs surface-subtle outline-none focus:ring-2 focus:ring-teal-500 flex-1 sm:flex-none sm:w-60" />
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="moodle-extra-filter" onchange="renderExtraTasksSection()"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium surface-subtle outline-none">
+                <option value="pending">Pendentes</option>
+                <option value="exams">Só Provas</option>
+                <option value="done">Concluídas</option>
+                <option value="all">Todas</option>
+              </select>
+              <button type="button" onclick="openQuickAddModal('task')"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition whitespace-nowrap">
+                + Prova / Trabalho
+              </button>
+            </div>
+          </div>
+          <div id="moodle-extra-list" class="divide-y divide-hairline"></div>
+        </div>
+      </div>
+
+      <!-- Importação manual recolhível -->
+      <details class="surface-card rounded-2xl group">
+        <summary class="px-4 py-3 cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-semibold text-muted hover:text-[var(--text-main)] select-none">
+          <span>Importação manual (.ics, colar texto ou endereço do AVA)</span>
+          <span class="group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="px-4 pb-4 pt-3 space-y-4 border-t" style="border-color: var(--border-subtle);">
+          <div>
+            <label for="moodle-url-input" class="block text-[11px] font-medium text-muted mb-1">Endereço do Moodle (AVA)</label>
+            <input id="moodle-url-input" type="text" placeholder="https://ava.betim.ifmg.edu.br/moodle/"
+              onchange="saveMoodleUrlInline(this.value)"
+              class="w-full px-3 py-2 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div class="p-3.5 rounded-xl surface-subtle space-y-2.5">
+            <p class="text-xs font-bold">Sincronizar via Calendário (.ics)</p>
+            <ol class="text-[11px] space-y-1 leading-relaxed list-decimal pl-4 text-muted">
+              <li>Abra <a id="moodle-export-link" href="https://ava.betim.ifmg.edu.br/moodle/calendar/export.php" target="_blank" rel="noopener noreferrer" class="font-semibold text-teal-500 hover:underline">Exportar calendário ↗</a>, escolha <strong>Eventos: Todos</strong> e clique em <strong>Exportar</strong>.</li>
+              <li>Baixe o arquivo <code>icalexport.ics</code> e selecione abaixo.</li>
+            </ol>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="moodle-ics-url" type="text" placeholder="Opcional: cole o link do calendário (.ics)"
+                class="flex-1 min-w-0 px-3 py-2 rounded-xl text-[11px] surface-card outline-none focus:ring-2 focus:ring-teal-500" />
+              <button type="button" onclick="syncMoodleCalendarUrl()"
+                class="px-4 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition whitespace-nowrap">
+                Sincronizar link
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <div class="p-3.5 rounded-xl surface-subtle space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-bold">Arquivo Calendário (.ics)</h3>
+                <button type="button" onclick="loadSampleIcs()"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-medium surface-card hover:opacity-85 transition">
+                  Exemplo
+                </button>
+              </div>
+              <label id="ics-dropzone"
+                ondragover="event.preventDefault();this.classList.add('dropzone-active');"
+                ondragleave="this.classList.remove('dropzone-active');"
+                ondrop="handleIcsDrop(event)"
+                class="flex flex-col items-center justify-center p-4 rounded-xl border border-dashed cursor-pointer hover:border-teal-500 transition text-center surface-card"
+                style="border-color: var(--border-subtle);">
+                <input id="moodle-ics-file" type="file" accept=".ics,text/calendar" class="hidden" onchange="handleIcsFileUpload(event)" />
+                <span class="text-xs font-semibold text-teal-500">Selecionar ou soltar arquivo .ics</span>
+                <span class="text-[10px] text-muted mt-0.5">Vincula disciplinas automaticamente</span>
+              </label>
+            </div>
+
+            <div class="p-3.5 rounded-xl surface-subtle space-y-2.5">
+              <h3 class="text-xs font-bold">Colar atividades</h3>
+              <textarea id="moodle-paste-area" rows="3" placeholder="Ex.: Questionário Circuito RC - 08/12/2026"
+                class="w-full px-3 py-2 rounded-xl text-xs surface-card outline-none focus:ring-2 focus:ring-teal-500 resize-none"></textarea>
+              <div class="flex justify-end">
+                <button type="button" onclick="importMoodlePastedText()"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition">
+                  Extrair atividades
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== ABA 4: OPÇÕES & FERRAMENTAS ==================== -->
+    <section id="tab-options" class="hidden space-y-4 animate-view">
+      <!-- Seletor horizontal compacto no celular/tablet -->
+      <div class="lg:hidden overflow-x-auto no-scrollbar">
+        <div class="inline-flex items-center gap-1 p-1 rounded-xl surface-subtle" role="tablist" aria-label="Ferramentas de Opções">
+          <button type="button" role="tab" onclick="openToolPanel('today')" data-tool-tab="today" class="tool-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Modo Hoje</button>
+          <button type="button" role="tab" onclick="openToolPanel('study-ai')" data-tool-tab="study-ai" class="tool-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Estudos &amp; IA</button>
+          <button type="button" role="tab" onclick="openToolPanel('notes')" data-tool-tab="notes" class="tool-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Caderno</button>
+          <button type="button" role="tab" onclick="openToolPanel('card')" data-tool-tab="card" class="tool-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Cartão</button>
+          <button type="button" role="tab" onclick="openToolPanel('analytics')" data-tool-tab="analytics" class="tool-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Evolução</button>
+          <button type="button" role="tab" onclick="openToolPanel('class-alerts')" data-tool-tab="class-alerts" class="tool-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Alertas</button>
+          <button type="button" role="tab" onclick="openToolPanel('sync-diff')" data-tool-tab="sync-diff" class="tool-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Novidades</button>
+          <button type="button" role="tab" onclick="openToolPanel('certificates')" data-tool-tab="certificates" class="tool-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Horas ACC</button>
+          <button id="opt-mobile-glass-btn" type="button" onclick="toggleGlassEffect()" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition text-muted hover:text-[var(--text-main)]">Vidro</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Menu lateral minimalista no desktop (sem arco-íris de ícones) -->
+        <aside class="hidden lg:block lg:col-span-3 space-y-0.5" aria-label="Opções e Ferramentas">
+          <button type="button" onclick="openToolPanel('today')" data-tool-nav="today"
+            class="tool-nav-item w-full text-left px-3 py-2 rounded-lg transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+              <span class="text-xs font-semibold truncate">Modo Hoje</span>
+            </span>
+            <span id="opt-meta-today" class="text-[10px] font-mono text-muted tabular-nums shrink-0"></span>
+          </button>
+
+          <button type="button" onclick="openToolPanel('study-ai')" data-tool-nav="study-ai"
+            class="tool-nav-item w-full text-left px-3 py-2 rounded-lg transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+              <span class="text-xs font-semibold truncate">Estudos &amp; IA</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="openToolPanel('notes')" data-tool-nav="notes"
+            class="tool-nav-item w-full text-left px-3 py-2 rounded-lg transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span class="text-xs font-semibold truncate">Caderno &amp; Links</span>
+            </span>
+            <span id="opt-meta-notes" class="text-[10px] font-mono text-muted tabular-nums shrink-0"></span>
+          </button>
+
+          <button type="button" onclick="openToolPanel('card')" data-tool-nav="card"
+            class="tool-nav-item w-full text-left px-3 py-2 rounded-lg transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 10h4"/><path d="M14 14h3"/></svg>
+              <span class="text-xs font-semibold truncate">Cartão do Aluno</span>
+            </span>
+            <span id="opt-meta-card" class="text-[10px] font-mono text-muted tabular-nums shrink-0"></span>
+          </button>
+
+          <button type="button" onclick="openToolPanel('analytics')" data-tool-nav="analytics"
+            class="tool-nav-item w-full text-left px-3 py-2 rounded-lg transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span class="text-xs font-semibold truncate">Evolução de Notas</span>
+            </span>
+            <span id="opt-meta-analytics" class="text-[10px] font-mono text-muted tabular-nums shrink-0"></span>
+          </button>
+
+          <button type="button" onclick="openToolPanel('class-alerts')" data-tool-nav="class-alerts"
+            class="tool-nav-item w-full text-left px-3 py-2 rounded-lg transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/></svg>
+              <span class="text-xs font-semibold truncate">Alertas de Aula</span>
+            </span>
+            <span id="opt-meta-alerts" class="text-[10px] font-mono text-muted tabular-nums shrink-0"></span>
+          </button>
+
+          <button type="button" onclick="openToolPanel('sync-diff')" data-tool-nav="sync-diff"
+            class="tool-nav-item w-full text-left px-3 py-2 rounded-lg transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span class="text-xs font-semibold truncate">Novidades</span>
+            </span>
+            <span id="opt-meta-sync-diff" class="text-[10px] font-mono text-muted tabular-nums shrink-0"></span>
+          </button>
+
+          <button type="button" onclick="openToolPanel('certificates')" data-tool-nav="certificates"
+            class="tool-nav-item w-full text-left px-3 py-2 rounded-lg transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+              <span class="text-xs font-semibold truncate">Horas ACC &amp; Certificados</span>
+            </span>
+            <span id="opt-meta-certificates" class="text-[10px] font-mono text-muted tabular-nums shrink-0"></span>
+          </button>
+
+          <div class="mt-2 pt-2 border-t space-y-0.5" style="border-color: var(--border-subtle);">
+            <button type="button" id="opt-glass-btn" onclick="toggleGlassEffect()" aria-pressed="false"
+              class="w-full text-left px-3 py-2 rounded-lg text-muted hover:text-[var(--text-main)] hover:bg-slate-500/10 transition flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 15 15 7"/><path d="M11 17 17 11"/></svg>
+                <span class="text-xs font-semibold truncate">Efeito Vidro</span>
+              </span>
+              <span id="opt-meta-glass" class="text-[10px] font-mono text-muted tabular-nums shrink-0"></span>
+            </button>
+            <button type="button" onclick="togglePrivacyMode()"
+              class="w-full text-left px-3 py-2 rounded-lg text-muted hover:text-[var(--text-main)] hover:bg-slate-500/10 transition flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="w-4 h-4 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                <span class="text-xs font-semibold truncate">Modo Privacidade</span>
+              </span>
+              <span id="opt-meta-privacy" class="text-[10px] font-mono text-muted tabular-nums shrink-0"></span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Conteúdo da ferramenta ativa -->
+        <div class="lg:col-span-9 surface-card rounded-2xl p-5 sm:p-6 space-y-4 min-w-0">
+          <div class="pb-3 border-b flex items-start justify-between gap-3" style="border-color: var(--border-subtle);">
+            <div class="min-w-0">
+              <h2 id="tools-hub-title" class="text-base font-bold tracking-tight">Modo Hoje</h2>
+              <p id="tools-hub-subtitle" class="text-xs text-muted mt-0.5">Resumo do seu dia letivo</p>
+            </div>
+            <button type="button" id="wake-lock-btn" onclick="toggleScreenWakeLock()" aria-pressed="false"
+              title="Manter tela acesa enquanto estuda"
+              class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg surface-subtle text-[11px] font-medium text-muted hover:text-[var(--text-main)] transition shrink-0 whitespace-nowrap">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+              <span id="wake-lock-label">Tela acesa</span>
+            </button>
+          </div>
+          <div id="tools-hub-body" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 5: GRADE HORÁRIA SEMANAL ==================== -->
+    <section id="tab-schedule" class="hidden space-y-5 animate-view">
+      <!-- Barra Superior Limpa -->
+      <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div id="schedule-live-banner" class="flex-1 min-w-0"></div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" id="schedule-sync-suap-btn" onclick="syncScheduleFromSuap({ manual: true })"
+              class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition whitespace-nowrap">
+              <span>Puxar do SUAP</span>
+            </button>
+            <button type="button" onclick="openScheduleSlotModal()"
+              class="px-3 py-2 rounded-lg text-xs font-semibold surface-subtle hover:border-teal-500/40 transition whitespace-nowrap">
+              + Nova aula
+            </button>
+            <button type="button" onclick="toggleScheduleCalibrator()"
+              title="Ajustar padrão de horários do campus ou corrigir minutos"
+              class="px-2.5 py-2 rounded-lg text-xs font-medium surface-subtle hover:border-teal-500/40 transition whitespace-nowrap">
+              Ajustar horários
+            </button>
+            <button type="button" onclick="openSchedulePasteModal()"
+              class="px-2.5 py-2 rounded-lg text-xs font-medium text-muted hover:text-[var(--text-main)] transition whitespace-nowrap">
+              Colar
+            </button>
+            <button type="button" id="schedule-share-btn" onclick="shareScheduleFormatted()"
+              title="Compartilhar ou copiar grade horária"
+              class="hidden items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-medium text-muted hover:text-teal-500 transition whitespace-nowrap">
+              Compartilhar
+            </button>
+            <button type="button" id="schedule-png-btn" onclick="exportScheduleAsPng()"
+              title="Baixar grade horária como imagem PNG (papel de parede)"
+              class="hidden items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-medium text-muted hover:text-teal-500 transition whitespace-nowrap">
+              Baixar PNG
+            </button>
+            <button type="button" id="schedule-ics-btn" onclick="exportScheduleAndExamsIcs()"
+              title="Exportar aulas e provas para Google Agenda / Calendário (.ics)"
+              class="hidden items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-medium text-muted hover:text-teal-500 transition whitespace-nowrap">
+              Agenda (.ics)
+            </button>
+            <button type="button" id="schedule-turma-export-btn" onclick="exportClassPackage()"
+              title="Compartilhar horários e datas de provas com a turma (sem notas ou dados pessoais)"
+              class="hidden items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold text-teal-500 hover:bg-teal-500/10 transition whitespace-nowrap">
+              Pacote da Turma
+            </button>
+            <label title="Importar arquivo .json de horários e provas enviado por um colega"
+              class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-medium text-muted hover:text-teal-500 transition cursor-pointer whitespace-nowrap">
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importClassPackageFile(event)" />
+              Importar Turma
+            </label>
+            <button type="button" id="schedule-clear-btn" onclick="requestClearSchedule()"
+              class="hidden items-center justify-center px-2.5 py-2 rounded-lg text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition whitespace-nowrap">
+              Limpar
+            </button>
+          </div>
+        </div>
+
+        <!-- Painel recolhível de calibração de horários do campus -->
+        <div id="schedule-calibrator-panel" class="hidden pt-3 border-t space-y-3 text-xs" style="border-color: var(--border-subtle);"></div>
+      </div>
+
+      <!-- Controle de Visualização + Seletor de Dia -->
+      <div id="schedule-controls-bar" class="hidden flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div id="schedule-day-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <div class="inline-flex items-center gap-1 p-1 rounded-xl surface-subtle shrink-0 self-start sm:self-auto">
+          <button type="button" onclick="setScheduleViewMode('week')" data-schv="week" class="schv-btn px-3 py-1 rounded-lg text-xs font-semibold transition">Semana</button>
+          <button type="button" onclick="setScheduleViewMode('day')" data-schv="day" class="schv-btn px-3 py-1 rounded-lg text-xs font-semibold transition">Dia</button>
+          <button type="button" onclick="setScheduleViewMode('month')" data-schv="month" class="schv-btn px-3 py-1 rounded-lg text-xs font-semibold transition">Mês</button>
+        </div>
+      </div>
+
+      <!-- Grade Horária Renderizada -->
+      <div id="schedule-grid" class="tabular-nums"></div>
+
+      <!-- Feriados e Recessos (recolhível para manter a aba Horários limpa) -->
+      <details id="schedule-holidays-details" class="surface-card rounded-2xl group">
+        <summary class="px-4 sm:px-5 py-3.5 cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-semibold select-none">
+          <span class="flex items-center gap-2 min-w-0">
+            <span>Calendário Acadêmico 2026 · Feriados e recessos</span>
+            <span id="schedule-next-holiday-summary" class="text-[11px] font-normal text-muted truncate"></span>
+          </span>
+          <span class="text-muted group-open:rotate-180 transition-transform shrink-0">▾</span>
+        </summary>
+        <div id="schedule-holidays-body" class="px-4 sm:px-5 pb-4 pt-3 border-t space-y-3" style="border-color: var(--border-subtle);"></div>
+      </details>
+    </section>
+
+    <footer class="pt-4 text-center text-[11px] text-muted">
+      Radar do Estudante (não oficial) · Local-first (LGPD) ·
+      <button type="button" onclick="openModal('modal-privacy')" class="hover:text-teal-500 underline-offset-2 hover:underline">
+        Privacidade e Termos
+      </button>
+    </footer>
+  </main>
+
+  <!-- ==================== BARRA INFERIOR DE APP MOBILE (CELULAR) ==================== -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 backdrop-blur-xl bottom-nav-glass" aria-label="Navegação Mobile">
+    <div class="grid grid-cols-5 px-1.5 py-1">
+      <button type="button" onclick="switchTab('overview')" data-mob-tab="overview" class="mob-nav-tab flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-medium transition">
+        <svg class="w-[18px] h-[18px] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Visão</span>
+      </button>
+      <button type="button" onclick="switchTab('suap')" data-mob-tab="suap" class="mob-nav-tab flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-medium transition">
+        <svg class="w-[18px] h-[18px] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        <span>Boletim</span>
+      </button>
+      <button type="button" onclick="switchTab('schedule')" data-mob-tab="schedule" class="mob-nav-tab flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-medium transition">
+        <svg class="w-[18px] h-[18px] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Horários</span>
+      </button>
+      <button type="button" onclick="switchTab('moodle')" data-mob-tab="moodle" class="mob-nav-tab relative flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-medium transition">
+        <svg class="w-[18px] h-[18px] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>AVA</span>
+        <span id="badge-mob-moodle" class="hidden absolute top-0.5 right-2.5 px-1 rounded-full text-[9px] font-bold bg-amber-500 text-white">0</span>
+      </button>
+      <button type="button" onclick="switchTab('options')" data-mob-tab="options" class="mob-nav-tab flex flex-col items-center justify-center py-1.5 rounded-lg text-[10px] font-medium transition">
+        <svg class="w-[18px] h-[18px] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Opções</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: EDITAR / NOVA DISCIPLINA ==================== -->
+  <div id="modal-subject" role="dialog" aria-modal="true" aria-labelledby="modal-subject-title" onclick="if(event.target===this)closeModal('modal-subject')" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="modal-subject-title" class="text-base font-extrabold">Editar Notas da Disciplina</h3>
+          <p class="text-[11px] text-muted">Rec fica em 0 por padrão; só altere se tiver feito recuperação no trimestre.</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-subject')" class="p-1.5 rounded-lg surface-subtle text-xs">✕</button>
+      </div>
+
+      <form onsubmit="saveSubjectForm(event)" class="space-y-4">
+        <input type="hidden" id="subj-id" />
+        <div>
+          <label for="subj-name" class="block text-xs font-semibold text-muted mb-1">Nome da Disciplina</label>
+          <input id="subj-name" type="text" required placeholder="Ex.: Biologia - B"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold surface-subtle outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="grid grid-cols-12 text-[11px] text-muted font-bold px-2">
+            <span class="col-span-3">Período</span>
+            <span class="col-span-3 text-center">Nota Trim.</span>
+            <span class="col-span-3 text-center">Rec (padrão 0)</span>
+            <span class="col-span-3 text-right">Prevalece</span>
+          </div>
+          <div id="subj-stages-inputs" class="space-y-2"></div>
+        </div>
+
+        <div class="p-3.5 rounded-xl surface-subtle flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold">Soma dos Trimestres</p>
+            <p id="subj-live-status" class="text-[11px] text-muted">Se Rec &gt; Nota do Trimestre, vale Rec; senão, vale Nota.</p>
+          </div>
+          <div id="subj-live-total" class="text-2xl font-extrabold text-indigo-500">0,0</div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-subject')" class="px-4 py-2 rounded-xl text-xs font-semibold surface-subtle">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white">Salvar Notas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DETALHAR NOTAS E DISTRIBUIÇÃO (ESTILO SUAP) ==================== -->
+  <div id="modal-detail" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('modal-detail')" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-2.5 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 sm:px-5 py-3.5 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-subtle);">
+        <div class="min-w-0">
+          <h3 class="text-sm sm:text-base font-semibold truncate">O que você fez pra ganhar pontos</h3>
+          <p class="text-[11px] text-muted truncate">Atividades, provas e trabalhos que compõem sua nota nesta matéria</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-detail')" class="w-7 h-7 inline-flex items-center justify-center rounded-lg surface-subtle text-xs text-muted hover:text-[var(--text-main)] shrink-0 transition" aria-label="Fechar detalhamento">✕</button>
+      </div>
+
+      <div class="p-3.5 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Seletor de disciplina + link direto ao SUAP -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <select id="detail-subject-select" onchange="loadSubjectDetail(this.value)"
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs font-semibold surface-subtle outline-none focus:ring-2 focus:ring-teal-500"></select>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <a id="detail-open-suap-link" href="https://suap.ifmg.edu.br/accounts/login/?next=/" target="_blank" rel="noopener noreferrer"
+              class="px-3 py-2 rounded-xl text-xs font-medium surface-subtle hover:border-teal-500/40 transition whitespace-nowrap">
+              SUAP ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- Resumo do Diário (Total, Frequência da Matéria, Código/Situação/Professor) -->
+        <div id="detail-summary-box" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+
+        <!-- Nota em cada Trimestre / Bimestre -->
+        <div id="detail-trimesters-grid" class="space-y-2"></div>
+
+        <!-- Etapas / Trimestres e Avaliações Parciais -->
+        <div id="detail-stages-box" class="space-y-3"></div>
+
+      </div>
+
+      <div class="px-4 sm:px-5 py-3 border-t flex flex-wrap items-center justify-between gap-2 shrink-0" style="border-color: var(--border-subtle);">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="editSubjectFromDetail()" class="px-3.5 py-2 rounded-xl text-xs font-medium surface-subtle hover:border-teal-500/40 transition">
+            Editar notas das etapas
+          </button>
+          <button type="button" onclick="openStudyForSubject(currentDetailSubjectId)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-teal-600/15 text-teal-500 hover:bg-teal-600/25 transition">
+            Estudar matéria →
+          </button>
+        </div>
+        <button type="button" onclick="closeModal('modal-detail')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMPORTADOR SUAP IFMG (CALIBRADO PARA PDF REAL) ==================== -->
+  <div id="modal-import" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('modal-import')" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-2 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-subtle);">
+        <div>
+          <h3 class="text-base font-extrabold">Importar Boletim SUAP IFMG</h3>
+          <p class="text-xs text-muted">Reconhece automaticamente PDF oficial do SUAP (N1E, R1E, NF1, F1, N2E, R2P, NF2, F2, N3, F3, MD, MFD) e colagem</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-import')" class="p-1.5 rounded-lg surface-subtle text-xs">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+          <!-- Upload / Arrastar PDF -->
+          <div class="lg:col-span-5 p-3.5 rounded-2xl surface-subtle flex flex-col justify-between gap-3">
+            <div>
+              <p class="text-xs font-extrabold">1. Enviar ou Soltar PDF do Boletim</p>
+              <p class="text-[11px] text-muted mt-0.5">Leitor nativo offline + PDF.js (lê todas as páginas sem erro em arquivo local)</p>
+            </div>
+            <label id="pdf-dropzone"
+              ondragover="event.preventDefault();this.classList.add('dropzone-active');"
+              ondragleave="this.classList.remove('dropzone-active');"
+              ondrop="handleBoletimPdfDrop(event)"
+              class="flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed cursor-pointer hover:border-indigo-500 transition text-center"
+              style="border-color: var(--border-subtle);">
+              <input id="imp-pdf-file" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleBoletimPdfUpload(event)" />
+              <span class="text-xs font-extrabold text-indigo-400">Clique ou arraste o PDF do SUAP aqui</span>
+              <span id="imp-pdf-status" class="text-[11px] text-muted mt-1">Ex.: boletim_individual.pdf</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-[11px] font-semibold cursor-pointer">
+              <input id="imp-auto-apply-pdf" type="checkbox" checked class="accent-indigo-600 rounded" />
+              <span>Aplicar direto no site ao selecionar o PDF</span>
+            </label>
+            <button type="button" onclick="loadSampleIfmgBoletim()"
+              class="w-full px-3 py-2 rounded-xl text-xs font-bold surface-card hover:border-indigo-500/50 transition">
+              Carregar Exemplo Real IFMG (Trimestral)
+            </button>
+          </div>
+
+          <!-- Colar Texto / Tabela -->
+          <div class="lg:col-span-7 p-3.5 rounded-2xl surface-subtle flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-extrabold">2. Ou Cole o Texto / Tabela do Boletim (Ctrl+V)</p>
+              <button type="button" onclick="analyzeCurrentPasteText()"
+                class="px-3 py-1 rounded-lg text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                Analisar Agora
+              </button>
+            </div>
+            <textarea id="imp-paste-text" rows="5" onpaste="handleBoletimClipboardPaste(event)" oninput="scheduleAnalyzePaste()"
+              placeholder="Cole aqui o texto copiado do PDF ou da página de Boletins do SUAP..."
+              class="w-full px-3 py-2 rounded-xl text-xs font-mono surface-card outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Prévia Interativa da Importação -->
+        <div id="import-preview-section" class="hidden space-y-3.5">
+          <div class="p-3.5 rounded-xl surface-subtle flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="imp-detected-badge" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 font-bold"></span>
+              <span id="imp-noise-badge" class="text-[11px] text-muted"></span>
+              <button type="button" onclick="scaleImportPreview(0.1)" title="Divide todas as notas da prévia por 10 caso tenham vindo multiplicadas"
+                class="px-2 py-1 rounded-lg text-[11px] font-bold surface-card hover:border-indigo-500/50 transition">
+                ÷10 Escala
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-muted font-semibold">Modo de aplicação:</span>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                <input type="radio" name="imp-apply-mode" value="replace" checked onchange="impState.applyMode = 'replace'" class="accent-indigo-600" />
+                <span>Substituir boletim atual</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                <input type="radio" name="imp-apply-mode" value="merge" onchange="impState.applyMode = 'merge'" class="accent-indigo-600" />
+                <span>Mesclar disciplinas</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- % de Faltas Geral Extraída do Cabeçalho -->
+          <div class="p-3.5 rounded-xl surface-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs border border-indigo-500/30">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label class="inline-flex items-center gap-2 cursor-pointer font-bold">
+                <input id="imp-apply-absence-chk" type="checkbox" checked onchange="impState.applyAbsencePct = this.checked"
+                  class="w-4 h-4 accent-indigo-600 rounded" />
+                <span>Atualizar % de Faltas Geral:</span>
+              </label>
+              <span class="inline-flex items-center gap-1">
+                <input id="imp-absence-pct-input" type="text" inputmode="decimal" placeholder="0,0"
+                  oninput="onImportAbsenceInput(this.value)"
+                  class="w-20 text-center px-2 py-1 rounded-lg surface-subtle font-extrabold outline-none focus:ring-2 focus:ring-indigo-500" />
+                <span class="font-bold">%</span>
+              </span>
+              <button type="button" onclick="invertImportAbsencePct()"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/25 transition">
+                Inverter (100 - Freq)
+              </button>
+            </div>
+            <span id="imp-absence-hint" class="text-[11px] text-muted"></span>
+          </div>
+
+          <!-- Tabela Editável de Pré-visualização -->
+          <div class="rounded-xl surface-card overflow-hidden">
+            <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color: var(--border-subtle);">
+              <span class="font-extrabold">Prévia das Disciplinas (<span id="imp-preview-count">0</span>)</span>
+              <span class="text-[11px] text-muted">NF1, NF2, MD, NAF e MFD já foram descartados • Rec = 0 quando não realizada</span>
+            </div>
+            <div class="overflow-x-auto max-h-72 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead id="imp-preview-head" class="sticky top-0 surface-subtle"></thead>
+                <tbody id="imp-preview-body" class="divide-y" style="border-color: var(--border-subtle);"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-subtle);">
+        <span class="text-[11px] text-muted">Regra ativa: se Rec &gt; Nota do Trimestre = Rec; senão = Nota do Trimestre.</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('modal-import')" class="px-4 py-2 rounded-xl text-xs font-semibold surface-subtle">Cancelar</button>
+          <button id="btn-confirm-import" type="button" disabled onclick="confirmBoletimImport()"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white transition">
+            Confirmar Importação
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDITAR TAREFA ==================== -->
+  <div id="modal-task" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('modal-task')" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Editar Tarefa</h3>
+        <button type="button" onclick="closeModal('modal-task')" class="p-1.5 rounded-lg surface-subtle text-xs">✕</button>
+      </div>
+
+      <form onsubmit="saveTaskModalForm(event)" class="space-y-3.5 text-xs">
+        <input type="hidden" id="edit-task-id" />
+        <div>
+          <label for="edit-task-title" class="block text-muted font-semibold mb-1">Título</label>
+          <input id="edit-task-title" type="text" required class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-task-category" class="block text-muted font-semibold mb-1">Categoria</label>
+            <select id="edit-task-category" class="w-full px-2.5 py-2 rounded-xl surface-subtle outline-none">
+              <option value="Prova Presencial">Prova Presencial</option>
+              <option value="Recuperação">Recuperação</option>
+              <option value="Trabalho">Trabalho</option>
+              <option value="Trabalho/Seminário">Trabalho/Seminário</option>
+              <option value="Lista">Lista</option>
+              <option value="Lista em Sala">Lista em Sala</option>
+              <option value="Projeto">Projeto</option>
+              <option value="Pessoal">Pessoal</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-task-date" class="block text-muted font-semibold mb-1">Data</label>
+            <input id="edit-task-date" type="date" required class="w-full px-2.5 py-2 rounded-xl surface-subtle outline-none" />
+          </div>
+          <div>
+            <label for="edit-task-priority" class="block text-muted font-semibold mb-1">Prioridade</label>
+            <select id="edit-task-priority" class="w-full px-2.5 py-2 rounded-xl surface-subtle outline-none">
+              <option value="alta">Alta</option>
+              <option value="media">Média</option>
+              <option value="baixa">Baixa</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-task-status" class="block text-muted font-semibold mb-1">Status</label>
+            <select id="edit-task-status" class="w-full px-2.5 py-2 rounded-xl surface-subtle outline-none">
+              <option value="todo">A Fazer</option>
+              <option value="doing">Em Andamento</option>
+              <option value="done">Concluído</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-task-subject" class="block text-muted font-semibold mb-1">Disciplina vinculada</label>
+          <select id="edit-task-subject" class="w-full px-2.5 py-2 rounded-xl surface-subtle outline-none"></select>
+        </div>
+
+        <div>
+          <label for="edit-task-desc" class="block text-muted font-semibold mb-1">Observações</label>
+          <textarea id="edit-task-desc" rows="2" class="w-full px-3 py-2 rounded-xl surface-subtle outline-none resize-none"></textarea>
+        </div>
+
+        <div class="p-3 rounded-xl surface-subtle space-y-2">
+          <p class="font-bold">Checklist de Subtarefas</p>
+          <div id="edit-task-subtasks-list" class="space-y-1.5"></div>
+          <div class="flex gap-2 pt-1">
+            <input id="edit-task-new-sub" type="text" placeholder="Adicionar passo de estudo..."
+              onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtaskInModal();}"
+              class="flex-1 px-2.5 py-1.5 rounded-lg surface-card outline-none" />
+            <button type="button" onclick="addSubtaskInModal()"
+              class="px-3 py-1.5 rounded-lg font-bold bg-indigo-600 text-white">+ Add</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-task')" class="px-4 py-2 rounded-xl font-semibold surface-subtle">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIGURAÇÕES E BACKUP ==================== -->
+  <div id="modal-settings" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('modal-settings')" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Configurações</h3>
+        <button type="button" onclick="closeModal('modal-settings')" class="p-1.5 rounded-lg surface-subtle text-xs">✕</button>
+      </div>
+
+      <form onsubmit="saveSettingsForm(event)" class="space-y-3.5 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="cfg-stages" class="block text-muted font-semibold mb-1">Modelo Letivo</label>
+            <select id="cfg-stages" class="w-full px-2.5 py-2 rounded-xl surface-subtle outline-none">
+              <option value="3">3 Trimestres (IFMG)</option>
+              <option value="4">4 Bimestres</option>
+            </select>
+          </div>
+          <div>
+            <label for="cfg-meta" class="block text-muted font-semibold mb-1">Meta Anual (pts)</label>
+            <input id="cfg-meta" type="number" step="0.5" min="1" max="100" required
+              class="w-full px-2.5 py-2 rounded-xl surface-subtle outline-none" />
+          </div>
+          <div>
+            <label for="cfg-abs-limit" class="block text-muted font-semibold mb-1">Limite Faltas (%)</label>
+            <input id="cfg-abs-limit" type="number" step="0.5" min="1" max="100" required
+              class="w-full px-2.5 py-2 rounded-xl surface-subtle outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="cfg-suap-url" class="block text-muted font-semibold mb-1">URL do SUAP IFMG</label>
+          <input id="cfg-suap-url" type="text" required class="w-full px-3 py-2 rounded-xl surface-subtle outline-none" />
+          <p class="text-[10px] text-muted mt-1">Por segurança, apenas endereços HTTPS oficiais em <code>*.ifmg.edu.br</code> são aceitos.</p>
+        </div>
+
+        <div>
+          <label for="cfg-moodle-url" class="block text-muted font-semibold mb-1">URL do Moodle (AVA)</label>
+          <input id="cfg-moodle-url" type="text" required class="w-full px-3 py-2 rounded-xl surface-subtle outline-none" />
+        </div>
+
+        <div>
+          <label for="cfg-relay-url" class="block text-muted font-semibold mb-1">Relay Online p/ AVA (opcional)</label>
+          <input id="cfg-relay-url" type="text" placeholder="Deixe vazio no PC ou modo direto (ex.: https://seu-worker.workers.dev)"
+            class="w-full px-3 py-2 rounded-xl surface-subtle outline-none" />
+          <p class="text-[10px] text-muted mt-1">O SUAP já aceita login direto online. Se usar relay online, informe apenas endereço HTTPS confiável (ou <code>localhost</code>).</p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="submit" class="px-4 py-2 rounded-xl font-extrabold bg-teal-600 hover:bg-teal-500 text-white transition">Salvar Configurações</button>
+        </div>
+      </form>
+
+      <hr style="border-color: var(--border-subtle);" />
+
+      <!-- Aparência: Tema, Modo Privacidade, Cor de destaque e Tamanho de fonte -->
+      <div class="space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-semibold">Aparência e privacidade</p>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleTheme()" aria-label="Alternar tema"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg surface-subtle hover:border-teal-500/40 transition text-[11px] font-medium">
+              <span id="theme-icon" class="inline-flex items-center justify-center"></span>
+              <span id="theme-label">Escuro</span>
+            </button>
+            <button type="button" id="glass-toggle-btn" onclick="toggleGlassEffect()" aria-pressed="false"
+              title="Alternar Efeito Vidro (Glass)" aria-label="Alternar Efeito Vidro"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg surface-subtle hover:border-teal-500/40 transition text-[11px] font-medium">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 15 15 7"/><path d="M11 17 17 11"/></svg>
+              <span>Vidro</span>
+            </button>
+            <button type="button" id="privacy-toggle-btn" onclick="togglePrivacyMode()" aria-pressed="false"
+              title="Modo Privacidade (Alt+P)" aria-label="Alternar Modo Privacidade"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg surface-subtle hover:border-teal-500/40 transition text-[11px] font-medium">
+              <span id="privacy-icon" class="inline-flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </span>
+              <span>Ocultar notas</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1.5">
+            <span class="block text-[11px] text-muted">Cor de destaque</span>
+            <div id="cfg-accent-picker" class="flex items-center gap-2">
+              <button type="button" onclick="setAccentColor('teal')" data-accent-opt="teal" aria-label="Verde-água" title="Verde-água" class="accent-opt-btn w-6 h-6 rounded-full bg-teal-500 transition"></button>
+              <button type="button" onclick="setAccentColor('sky')" data-accent-opt="sky" aria-label="Azul" title="Azul" class="accent-opt-btn w-6 h-6 rounded-full bg-sky-500 transition"></button>
+              <button type="button" onclick="setAccentColor('emerald')" data-accent-opt="emerald" aria-label="Esmeralda" title="Esmeralda" class="accent-opt-btn w-6 h-6 rounded-full bg-emerald-500 transition"></button>
+              <button type="button" onclick="setAccentColor('indigo')" data-accent-opt="indigo" aria-label="Índigo" title="Índigo" class="accent-opt-btn w-6 h-6 rounded-full bg-indigo-500 transition"></button>
+              <button type="button" onclick="setAccentColor('amber')" data-accent-opt="amber" aria-label="Âmbar" title="Âmbar" class="accent-opt-btn w-6 h-6 rounded-full bg-amber-500 transition"></button>
+              <button type="button" onclick="setAccentColor('rose')" data-accent-opt="rose" aria-label="Rosa" title="Rosa" class="accent-opt-btn w-6 h-6 rounded-full bg-rose-500 transition"></button>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <span class="block text-[11px] text-muted">Tamanho da fonte</span>
+            <div class="inline-flex items-center gap-1 p-0.5 rounded-lg surface-subtle">
+              <button type="button" onclick="setFontScale('sm')" data-font-opt="sm" class="font-opt-btn px-2.5 py-1 rounded-md text-[11px] font-medium transition">Pequena</button>
+              <button type="button" onclick="setFontScale('md')" data-font-opt="md" class="font-opt-btn px-2.5 py-1 rounded-md text-[11px] font-medium transition">Padrão</button>
+              <button type="button" onclick="setFontScale('lg')" data-font-opt="lg" class="font-opt-btn px-2.5 py-1 rounded-md text-[11px] font-medium transition">Grande</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr style="border-color: var(--border-subtle);" />
+
+      <div id="cloud-sync-settings-box" class="p-3.5 rounded-2xl surface-subtle space-y-2.5 text-xs border" style="border-color: var(--border-subtle);">
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-extrabold">Sincronizar Celular ↔ PC (Login Google)</p>
+          <span id="cloud-sync-badge" class="text-[10px] font-mono text-muted">Desconectado</span>
+        </div>
+        <p id="cloud-sync-desc" class="text-[11px] text-muted leading-relaxed">
+          Entre com a mesma conta Google no celular e no PC para sincronizar automaticamente boletim, horários, tarefas, caderno e certificados.
+        </p>
+        <label class="flex items-center gap-2 text-[11px] font-semibold cursor-pointer">
+          <input id="cloud-auto-sync-chk" type="checkbox" checked onchange="toggleCloudAutoSync(this.checked)" class="accent-teal-600 rounded" />
+          <span>Sincronização automática em tempo real enquanto logado</span>
+        </label>
+        <div id="cloud-sync-actions" class="flex flex-wrap gap-2">
+          <button id="cloud-sync-login-btn" type="button" onclick="signInGoogleForCloudSync()" class="px-3.5 py-2 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
+            Entrar com Google
+          </button>
+          <button id="cloud-sync-now-btn" type="button" onclick="syncWorkspaceToFirestore()" class="hidden px-3.5 py-2 rounded-xl font-bold bg-teal-600 hover:bg-teal-500 text-white transition">
+            Sincronizar Agora
+          </button>
+          <button id="cloud-sync-restore-btn" type="button" onclick="restoreWorkspaceFromFirestore()" class="hidden px-3 py-2 rounded-xl font-semibold surface-card hover:border-teal-500/50 transition">
+            Baixar da Nuvem
+          </button>
+          <button id="cloud-sync-delete-btn" type="button" onclick="deleteCloudBackupFromFirestore()" class="hidden px-3 py-2 rounded-xl font-semibold text-rose-500 bg-rose-500/10 hover:bg-rose-500/20 transition">
+            Apagar da Nuvem
+          </button>
+          <button id="cloud-sync-logout-btn" type="button" onclick="signOutGoogleCloudSync()" class="hidden px-3 py-2 rounded-xl font-semibold text-rose-400 surface-card hover:border-rose-500/40 transition">
+            Sair
+          </button>
+        </div>
+        <p id="cloud-sync-status" class="text-[11px] text-muted hidden"></p>
+      </div>
+
+      <div id="storage-health-box" class="p-3.5 rounded-2xl surface-subtle space-y-2 text-xs border" style="border-color: var(--border-subtle);"></div>
+
+      <div class="space-y-2.5 text-xs">
+        <p class="font-bold">Backup, Impressão A4 e Dados Locais</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportBackupJson()" class="px-3.5 py-2 rounded-xl font-semibold surface-subtle hover:opacity-85">
+            Exportar Backup (.json)
+          </button>
+          <label class="px-3.5 py-2 rounded-xl font-semibold surface-subtle hover:opacity-85 cursor-pointer">
+            Importar Backup (.json)
+            <input type="file" accept="application/json,.json" class="hidden" onchange="importBackupJson(event)" />
+          </label>
+          <button type="button" onclick="closeModal('modal-settings'); setTimeout(()=>window.print(), 180);" class="px-3.5 py-2 rounded-xl font-semibold surface-subtle hover:border-teal-500/40 transition">
+            Imprimir / PDF A4
+          </button>
+          <button type="button" onclick="requestClearAllData()" class="px-3.5 py-2 rounded-xl font-semibold bg-rose-500/15 text-rose-500 hover:bg-rose-500/25">
+            Limpar Todos os Dados
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONECTAR COM LOGIN (SUAP + AVA) ==================== -->
+  <div id="modal-connect" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('modal-connect')" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold tracking-tight">Entrar com o SUAP</h3>
+          <p class="text-xs text-muted mt-0.5">Sincroniza notas, faltas, horários e Moodle de uma vez.</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-connect')" aria-label="Fechar janela de conexão" class="p-1.5 rounded-lg surface-subtle text-xs text-muted hover:text-[var(--text-main)] transition">✕</button>
+      </div>
+
+      <!-- LOGIN ÚNICO SUAP -->
+      <form id="conn-suap-form" onsubmit="connectSuap(event)" autocomplete="on" class="space-y-3">
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span id="conn-server-status" class="text-muted font-medium"></span>
+          <span id="conn-suap-session" class="text-[10px] font-bold text-emerald-500 hidden shrink-0">Conectado</span>
+        </div>
+
+        <div class="space-y-2.5">
+          <input id="conn-suap-user" name="username" type="text" autocomplete="username" placeholder="Matrícula do SUAP"
+            class="w-full px-3.5 py-2.5 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-teal-500 transition" />
+          <div class="relative">
+            <input id="conn-suap-pass" name="password" type="password" autocomplete="current-password" placeholder="Senha"
+              class="w-full pl-3.5 pr-10 py-2.5 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-teal-500 transition" />
+            <button type="button" id="toggle-suap-pass" onclick="togglePasswordVisibility('conn-suap-pass', 'toggle-suap-pass')"
+              title="Mostrar senha" aria-label="Mostrar ou ocultar senha do SUAP"
+              class="absolute inset-y-0 right-0 px-3 flex items-center justify-center text-muted hover:text-teal-400 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] text-muted pt-0.5">
+          <label class="inline-flex items-center gap-2 cursor-pointer hover:text-[var(--text-main)] transition">
+            <input id="conn-suap-link-ava" type="checkbox" checked class="accent-teal-600 rounded" />
+            <span>Interligar Moodle</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer hover:text-[var(--text-main)] transition">
+            <input id="conn-keep-24h" type="checkbox" onchange="onKeep24hToggle(this.checked)" class="accent-teal-600 rounded" />
+            <span>Manter por 24h</span>
+            <span id="conn-app-mode-badge" class="hidden text-[10px] font-bold text-emerald-500">· ativo</span>
+          </label>
+          <input id="conn-suap-auto-apply" type="checkbox" checked class="hidden" />
+        </div>
+
+        <!-- Consentimento LGPD compacto -->
+        <label class="flex items-start gap-2 text-[11px] text-muted cursor-pointer leading-snug pt-0.5">
+          <input id="conn-consent-chk" type="checkbox" onchange="onConsentToggle(this.checked)" class="mt-0.5 accent-teal-600 rounded shrink-0" />
+          <span>
+            Uso apenas minhas credenciais neste app independente (não oficial) e aceito a
+            <button type="button" onclick="openModal('modal-privacy')" class="font-semibold text-teal-500 hover:underline">Privacidade e Termos</button>.
+          </span>
+        </label>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="conn-suap-btn" type="submit" class="flex-1 min-w-[160px] px-4 py-2.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition">Entrar e sincronizar</button>
+          <button id="conn-suap-sync" type="button" onclick="syncAllConnectedSessions()" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-semibold surface-subtle hover:border-teal-500/40 transition">Atualizar</button>
+          <button id="conn-suap-out" type="button" onclick="disconnectService('suap')" class="hidden px-3 py-2.5 rounded-xl text-xs font-medium text-muted hover:text-rose-400 transition">Sair</button>
+        </div>
+        <p id="conn-suap-msg" class="text-[11px] text-muted empty:hidden"></p>
+      </form>
+
+      <!-- Opções secundárias recolhidas (mantém a tela super limpa) -->
+      <div class="pt-2 border-t space-y-2" style="border-color: var(--border-subtle);">
+        <details id="conn-ava-details" class="group">
+          <summary class="py-1 text-[11px] font-semibold text-muted hover:text-[var(--text-main)] cursor-pointer flex items-center justify-between gap-2 select-none transition">
+            <span>AVA / Moodle (senha própria ou Chave Mobile)</span>
+            <span id="conn-ava-session" class="text-[10px] font-bold text-emerald-500 hidden">Conectado</span>
+          </summary>
+          <form id="conn-ava-form" onsubmit="connectAva(event)" autocomplete="on" class="pt-2.5 pb-1 space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="conn-ava-user" name="username" type="text" autocomplete="username" placeholder="Usuário do AVA"
+                class="px-3 py-2 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+              <div class="relative">
+                <input id="conn-ava-pass" name="password" type="password" autocomplete="current-password" placeholder="Senha do AVA"
+                  class="w-full pl-3 pr-9 py-2 rounded-xl text-xs surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+                <button type="button" id="toggle-ava-pass" onclick="togglePasswordVisibility('conn-ava-pass', 'toggle-ava-pass')"
+                  title="Mostrar senha" aria-label="Mostrar ou ocultar senha do AVA"
+                  class="absolute inset-y-0 right-0 px-2.5 flex items-center justify-center text-muted hover:text-teal-400 transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 text-[11px] text-muted cursor-pointer">
+              <input id="conn-copy-chk" type="checkbox" onchange="copySuapCredsToAva(this.checked)" class="accent-teal-600 rounded" />
+              <span>Usar mesmos dados do SUAP</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="conn-ava-btn" type="submit" class="px-3.5 py-1.5 rounded-xl text-xs font-bold surface-subtle hover:border-teal-500/40 transition">Conectar AVA</button>
+              <button id="conn-ava-sync" type="button" onclick="syncAvaWithSession()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle">Atualizar</button>
+              <button id="conn-ava-out" type="button" onclick="disconnectService('ava')" class="hidden px-2.5 py-1.5 rounded-xl text-xs text-muted hover:text-rose-400">Sair</button>
+            </div>
+            <p id="conn-ava-msg" class="text-[11px] text-muted empty:hidden"></p>
+          </form>
+
+          <form id="conn-ava-token-form" onsubmit="connectAvaWithToken(event)" class="mt-2 pt-2.5 border-t space-y-2" style="border-color: var(--border-subtle);">
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+              <span class="font-semibold text-teal-500">Chave Mobile (sem bloqueio online)</span>
+              <a id="conn-ava-managetoken-link" href="https://ava.betim.ifmg.edu.br/moodle/user/managetoken.php" target="_blank" rel="noopener noreferrer"
+                class="font-semibold text-muted hover:text-teal-500 hover:underline">Pegar minha chave no AVA ↗</a>
+            </div>
+            <p class="text-[10px] text-muted leading-snug">
+              Se o login direto do AVA bloquear no navegador, copie a chave <strong>Moodle mobile web service</strong> na página acima e cole aqui:
+            </p>
+            <div class="flex items-center gap-1.5">
+              <input id="conn-ava-token" type="password" autocomplete="off" placeholder="Chave de 32 caracteres do AVA..."
+                class="flex-1 min-w-0 px-3 py-1.5 rounded-xl text-xs font-mono surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+              <button id="conn-ava-token-btn" type="submit"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition whitespace-nowrap shrink-0">
+                Usar chave
+              </button>
+            </div>
+          </form>
+        </details>
+
+        <details id="conn-google-details" class="group">
+          <summary class="py-1 text-[11px] font-semibold text-muted hover:text-[var(--text-main)] cursor-pointer flex items-center justify-between gap-2 select-none transition">
+            <span class="flex items-center gap-2">
+              <span id="conn-google-sync-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              Espelhar caderno e tarefas (Celular ↔ PC)
+            </span>
+            <span id="conn-google-sync-badge" class="text-[10px] font-mono text-muted">Opcional</span>
+          </summary>
+          <div id="conn-google-sync-box" class="pt-2 pb-1 space-y-2 text-xs">
+            <p class="text-[11px] text-muted leading-relaxed">
+              Vincule sua conta Google para manter também anotações, tarefas manuais e certificados sincronizados entre aparelhos.
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="conn-google-login-btn" type="button" onclick="signInGoogleForCloudSync()" class="px-3.5 py-1.5 rounded-xl font-semibold surface-subtle hover:border-teal-500/40 transition">
+                Vincular Google
+              </button>
+              <button id="conn-google-sync-now-btn" type="button" onclick="syncWorkspaceToFirestore()" class="hidden px-3 py-1.5 rounded-xl font-semibold surface-subtle hover:border-teal-500/40 transition">
+                Sincronizar
+              </button>
+              <button id="conn-google-delete-btn" type="button" onclick="deleteCloudBackupFromFirestore()" class="hidden px-2.5 py-1.5 rounded-xl text-rose-500 hover:underline transition">
+                Apagar nuvem
+              </button>
+              <button id="conn-google-logout-btn" type="button" onclick="signOutGoogleCloudSync()" class="hidden px-2.5 py-1.5 rounded-xl text-rose-400 hover:underline transition">
+                Sair
+              </button>
+            </div>
+            <p id="conn-google-sync-status" class="text-[11px] text-muted hidden"></p>
+          </div>
+        </details>
+      </div>
+
+      <p class="text-[10px] text-muted text-center">
+        Sua senha nunca é salva · conexão direta com o IFMG
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRIVACIDADE (LGPD / GDPR) & TERMOS DE USO ==================== -->
+  <div id="modal-privacy" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('modal-privacy')" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 space-y-4 shadow-2xl text-xs leading-relaxed">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-extrabold">Privacidade (LGPD) &amp; Termos de Uso</h3>
+          <p class="text-[11px] text-muted mt-0.5">Política versão 2026.2 · Aplicativo independente local-first (nuvem opcional)</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-privacy')" class="p-1.5 rounded-lg surface-subtle text-xs" aria-label="Fechar janela de privacidade">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl surface-subtle space-y-2">
+        <p class="font-extrabold text-teal-500">1. Natureza Independente e Uso de Credenciais Próprias</p>
+        <p class="text-muted">
+          O <strong>Radar do Estudante</strong> é um utilitário educacional gratuito e independente criado por estudante, <strong>sem vínculo, endosso ou representação oficial do IFMG</strong> ou de qualquer órgão público. Nomes de sistemas (SUAP e Moodle/AVA) aparecem apenas para indicar compatibilidade técnica. É <strong>proibido utilizar credenciais de terceiros</strong>; cada estudante deve inserir apenas seus próprios dados.
+        </p>
+      </div>
+
+      <div class="p-3.5 rounded-xl surface-subtle space-y-2">
+        <p class="font-extrabold text-emerald-500">2. Armazenamento Local por Padrão e Recursos Opcionais (CF Art. 5º, LXXIX · Lei 13.709/2018)</p>
+        <ul class="list-disc pl-4 space-y-1.5 text-muted">
+          <li><strong>100% local por padrão:</strong> sem ativar o sync em nuvem, este site opera apenas no seu navegador (<code>localStorage</code> e <code>IndexedDB</code>), não usa cookies de rastreamento ou anúncios, não carrega SDK de nuvem em segundo plano e <strong>nunca envia matrícula, senha, notas, faltas ou anotações ao criador</strong>.</li>
+          <li><strong>O que fica salvo no seu aparelho:</strong> disciplinas e notas do boletim, frequência/faltas, grade horária, entregas do Moodle e provas manuais, Caderno &amp; Links, arquivos/vídeos offline, Certificados Even3, Cartão do Aluno, histórico de Novidades, preferências visuais e o registro do seu consentimento.</li>
+          <li><strong>Credenciais SUAP/AVA e sessão 24h:</strong> ao usar o login opcional do IFMG, o navegador envia a requisição diretamente via HTTPS apenas para domínios oficiais <code>*.ifmg.edu.br</code> (ou relay próprio configurado por você). Sua senha é descartada da memória imediatamente após o login; apenas o token temporário fica salvo localmente por até <strong>24 horas</strong> (ou apenas na aba aberta) e <strong>nunca é enviado à nuvem</strong>.</li>
+          <li><strong>Sincronização Celular ↔ PC opcional (Opt-in Google / Firebase):</strong> somente se você clicar voluntariamente em <em>Entrar com Google</em>, o SDK do Google Firebase é carregado para sincronizar boletim, horários, tarefas, caderno, certificados e preferências de alertas em um documento privado vinculado exclusivamente ao seu <code>uid</code> Google (Firestore/FCM), protegido por regras de isolamento por usuário. Você pode sair ou <strong>apagar seus dados da nuvem com 1 clique</strong> a qualquer momento.</li>
+          <li><strong>Pesquisas e IA opcionais:</strong> consultas voluntárias em <em>Estudos &amp; IA</em> consultam diretamente APIs públicas de acervo (Google Books, Wikipédia, OpenAlex) ou, se você informar uma chave própria do Google AI Studio, a API Gemini direto do seu navegador.</li>
+        </ul>
+      </div>
+
+      <div class="p-3.5 rounded-xl surface-subtle space-y-2">
+        <p class="font-extrabold text-sky-500">3. Estudantes Menores de 18 Anos (Art. 14 da LGPD)</p>
+        <p class="text-muted">
+          Por padrão o tratamento ocorre exclusivamente no dispositivo do próprio estudante. Ainda assim, <strong>estudantes menores de 18 anos devem utilizar a ferramenta (especialmente login direto ou sincronização em nuvem) com ciência dos pais ou responsáveis legais</strong>. Caso prefira, o Radar funciona <strong>100% offline</strong> mediante importação manual do boletim em PDF e do calendário <code>.ics</code>.
+        </p>
+      </div>
+
+      <div class="p-3.5 rounded-xl surface-subtle space-y-2">
+        <p class="font-extrabold text-amber-500">4. Seus Direitos como Titular (Art. 18 da LGPD)</p>
+        <p class="text-muted">
+          Você tem acesso, portabilidade, revogação de consentimento e eliminação total (local e na nuvem, caso tenha vinculado conta Google) de forma imediata e gratuita:
+        </p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick="exportBackupJson()" class="px-3 py-1.5 rounded-xl font-bold surface-card hover:opacity-85">
+            Exportar Meus Dados (.json)
+          </button>
+          <button type="button" onclick="revokeLgpdConsent()" class="px-3 py-1.5 rounded-xl font-bold surface-card hover:opacity-85">
+            Revogar Consentimento
+          </button>
+          <button type="button" onclick="deleteCloudBackupFromFirestore()" class="px-3 py-1.5 rounded-xl font-bold surface-card text-rose-400 hover:opacity-85">
+            Apagar Dados da Nuvem
+          </button>
+          <button type="button" onclick="closeModal('modal-privacy'); requestClearAllData();" class="px-3 py-1.5 rounded-xl font-bold bg-rose-500/15 text-rose-500 hover:bg-rose-500/25">
+            Apagar Todos os Dados Locais
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl surface-subtle space-y-2">
+        <p class="font-extrabold">5. Limitação de Responsabilidade &amp; Canal de Contato (Art. 41 LGPD)</p>
+        <p class="text-muted">
+          Esta ferramenta é fornecida gratuitamente <em>"no estado em que se encontra"</em> como apoio pessoal de organização. Cálculos, médias e prazos não substituem os registros institucionais: <strong>confira sempre suas notas, frequência e entregas diretamente no SUAP e no AVA oficiais</strong>. Dúvidas, sugestões ou solicitações sobre privacidade podem ser encaminhadas pelo canal do projeto (página do repositório/publicação onde você acessou o Radar).
+        </p>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" onclick="closeModal('modal-privacy')" class="px-4 py-2 rounded-xl font-extrabold bg-teal-600 hover:bg-teal-500 text-white">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CENTRAL DE NOTIFICAÇÕES PUSH (FCM, SUAP, MOODLE & RESUMO) ==================== -->
+  <div id="modal-notifications" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('modal-notifications')" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-2xl text-xs">
+      <div class="px-5 py-4 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-subtle);">
+        <div>
+          <h3 class="text-base font-extrabold tracking-tight">Notificações Push &amp; Alertas</h3>
+          <p class="text-[11px] text-muted">Firebase Cloud Messaging (FCM), notas do SUAP, entregas do Moodle e resumo de domingo</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-notifications')" aria-label="Fechar notificações" class="p-1.5 rounded-lg surface-subtle text-xs">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <div id="notif-perm-banner" class="p-3.5 rounded-2xl surface-subtle space-y-2.5"></div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="closeModal('modal-notifications'); openToolPanel('class-alerts');"
+            class="px-3 py-1.5 rounded-xl text-[11px] font-bold surface-subtle hover:border-teal-500/50 transition">
+            ⏰ Configurar Alerta Antes da Aula →
+          </button>
+          <button type="button" onclick="closeModal('modal-notifications'); openToolPanel('sync-diff');"
+            class="px-3 py-1.5 rounded-xl text-[11px] font-bold surface-subtle hover:border-teal-500/50 transition">
+            🔄 Ver Novidades da Sincronização →
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl surface-subtle space-y-3">
+          <p class="font-extrabold">Alertas automáticos</p>
+          <label class="flex items-start gap-2.5 cursor-pointer font-semibold">
+            <input id="notif-chk-grades" type="checkbox" onchange="saveNotifPrefsFromUI()" class="mt-0.5 accent-indigo-600 rounded" />
+            <span>
+              <span class="block">Nota nova ou alteração no boletim (SUAP)</span>
+              <span class="block text-[10px] text-muted font-normal">Push imediato ao detectar nota lançada, recuperação ou mudança de frequência</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer font-semibold">
+            <input id="notif-chk-moodle-1d" type="checkbox" onchange="saveNotifPrefsFromUI()" class="mt-0.5 accent-indigo-600 rounded" />
+            <span>
+              <span class="block">Faltando 1 dia para entrega no Moodle</span>
+              <span class="block text-[10px] text-muted font-normal">Aviso push na véspera de cada atividade pendente no AVA</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer font-semibold">
+            <input id="notif-chk-moodle" type="checkbox" onchange="saveNotifPrefsFromUI()" class="mt-0.5 accent-indigo-600 rounded" />
+            <span>
+              <span class="block">Novas atividades e prazos alterados no Moodle</span>
+              <span class="block text-[10px] text-muted font-normal">Detecta novas entregas publicadas ou mudanças de data</span>
+            </span>
+          </label>
+          <div class="pt-1 border-t space-y-2" style="border-color: var(--border-subtle);">
+            <label class="flex items-start gap-2.5 cursor-pointer font-semibold">
+              <input id="notif-chk-weekly" type="checkbox" onchange="saveNotifPrefsFromUI()" class="mt-0.5 accent-indigo-600 rounded" />
+              <span>
+                <span class="block">Resumo semanal automático todo domingo à noite</span>
+                <span class="block text-[10px] text-muted font-normal">Compila entregas da semana, provas e matérias abaixo da meta</span>
+              </span>
+            </label>
+            <div class="pl-6 flex flex-wrap items-center justify-between gap-2">
+              <label for="notif-weekly-hour" class="text-[11px] text-muted font-semibold">Horário de domingo:</label>
+              <select id="notif-weekly-hour" onchange="saveNotifPrefsFromUI()" class="px-2.5 py-1 rounded-lg surface-card font-bold outline-none">
+                <option value="18">Domingo às 18:00</option>
+                <option value="19">Domingo às 19:00</option>
+                <option value="20">Domingo às 20:00</option>
+                <option value="21">Domingo às 21:00</option>
+                <option value="22">Domingo às 22:00</option>
+              </select>
+            </div>
+          </div>
+          <div class="pt-1 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-subtle);">
+            <label for="notif-interval-select" class="text-[11px] text-muted font-semibold">Checagem com sessão aberta:</label>
+            <select id="notif-interval-select" onchange="saveNotifPrefsFromUI()" class="px-2.5 py-1 rounded-lg surface-card font-bold outline-none">
+              <option value="5">A cada 5 min</option>
+              <option value="15">A cada 15 min (recomendado)</option>
+              <option value="30">A cada 30 min</option>
+              <option value="0">Somente ao atualizar / abrir</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-extrabold">Histórico de Alertas</p>
+            <button type="button" onclick="clearNotificationsHistory()" class="text-[11px] text-muted hover:text-rose-500 font-semibold">Limpar histórico</button>
+          </div>
+          <div id="notif-history-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADICIONAR / EDITAR AULA NA GRADE ==================== -->
+  <div id="modal-schedule-slot" role="dialog" aria-modal="true" aria-labelledby="modal-schedule-title" onclick="if(event.target===this)closeModal('modal-schedule-slot')" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="modal-schedule-title" class="text-base font-extrabold">Adicionar Aula</h3>
+          <p class="text-[11px] text-muted">Configure dia, horário, sala e vincule à disciplina do boletim.</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-schedule-slot')" class="p-1.5 rounded-lg surface-subtle text-xs">✕</button>
+      </div>
+
+      <form onsubmit="saveScheduleSlotForm(event)" class="space-y-3.5">
+        <input type="hidden" id="sched-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="sched-day" class="block text-xs font-semibold text-muted mb-1">Dia da Semana</label>
+            <select id="sched-day" class="w-full px-3 py-2 rounded-xl text-xs font-bold surface-subtle outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="1">Segunda-feira</option>
+              <option value="2">Terça-feira</option>
+              <option value="3">Quarta-feira</option>
+              <option value="4">Quinta-feira</option>
+              <option value="5">Sexta-feira</option>
+              <option value="6">Sábado</option>
+            </select>
+          </div>
+          <div>
+            <label for="sched-subject-select" class="block text-xs font-semibold text-muted mb-1">Vincular ao Boletim (opcional)</label>
+            <select id="sched-subject-select" onchange="onScheduleSubjectSelectChange(this.value)"
+              class="w-full px-3 py-2 rounded-xl text-xs font-semibold surface-subtle outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">Sem vínculo / Digitar livre</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="sched-subject" class="block text-xs font-semibold text-muted mb-1">Disciplina *</label>
+          <input id="sched-subject" type="text" required placeholder="Ex.: Matemática Aplicada"
+            class="w-full px-3 py-2 rounded-xl text-sm font-semibold surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-muted">Horário (Início e Fim) *</span>
+            <span class="text-[10px] text-muted">Atalhos IFMG:</span>
+          </div>
+          <div id="sched-presets-row" class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="applyScheduleTimePreset('07:20','09:00')" class="px-2 py-1 rounded-lg text-[10px] font-bold surface-subtle hover:border-teal-500/50 transition tabular-nums">07:20–09:00</button>
+            <button type="button" onclick="applyScheduleTimePreset('09:00','09:50')" class="px-2 py-1 rounded-lg text-[10px] font-bold surface-subtle hover:border-teal-500/50 transition tabular-nums">09:00–09:50</button>
+            <button type="button" onclick="applyScheduleTimePreset('10:05','11:45')" class="px-2 py-1 rounded-lg text-[10px] font-bold surface-subtle hover:border-teal-500/50 transition tabular-nums">10:05–11:45</button>
+            <button type="button" onclick="applyScheduleTimePreset('13:15','14:55')" class="px-2 py-1 rounded-lg text-[10px] font-bold surface-subtle hover:border-teal-500/50 transition tabular-nums">13:15–14:55</button>
+            <button type="button" onclick="applyScheduleTimePreset('16:00','17:40')" class="px-2 py-1 rounded-lg text-[10px] font-bold surface-subtle hover:border-teal-500/50 transition tabular-nums">16:00–17:40</button>
+            <button type="button" onclick="applyScheduleTimePreset('19:00','20:40')" class="px-2 py-1 rounded-lg text-[10px] font-bold surface-subtle hover:border-teal-500/50 transition tabular-nums">19:00–20:40</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="sched-start" class="block text-[10px] font-bold text-muted mb-1 uppercase">Início</label>
+              <input id="sched-start" type="time" required value="07:20"
+                class="w-full px-3 py-2 rounded-xl text-xs font-bold font-mono surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label for="sched-end" class="block text-[10px] font-bold text-muted mb-1 uppercase">Término</label>
+              <input id="sched-end" type="time" required value="09:00"
+                class="w-full px-3 py-2 rounded-xl text-xs font-bold font-mono surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="sched-type" class="block text-xs font-semibold text-muted mb-1">Tipo de aula</label>
+            <select id="sched-type" class="w-full px-3 py-2 rounded-xl text-xs font-semibold surface-subtle outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="teorica">Teórica</option>
+              <option value="pratica">Laboratório / Prática</option>
+              <option value="ead">EAD / Remota</option>
+            </select>
+          </div>
+          <div>
+            <label for="sched-room" class="block text-xs font-semibold text-muted mb-1">Sala / Laboratório</label>
+            <input id="sched-room" type="text" placeholder="Ex.: Sala 204 / Lab 2"
+              class="w-full px-3 py-2 rounded-xl text-xs font-semibold surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="sched-teacher" class="block text-xs font-semibold text-muted mb-1">Professor(a)</label>
+            <input id="sched-teacher" type="text" placeholder="Ex.: Prof. Carlos"
+              class="w-full px-3 py-2 rounded-xl text-xs font-semibold surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <div id="sched-repeat-days-wrap" class="space-y-1.5">
+          <span class="block text-xs font-semibold text-muted">Repetir também em outros dias (opcional):</span>
+          <div class="flex flex-wrap gap-1.5">
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg surface-subtle text-[11px] font-semibold cursor-pointer"><input type="checkbox" class="sched-rep-day accent-teal-600" value="1" /><span>Seg</span></label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg surface-subtle text-[11px] font-semibold cursor-pointer"><input type="checkbox" class="sched-rep-day accent-teal-600" value="2" /><span>Ter</span></label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg surface-subtle text-[11px] font-semibold cursor-pointer"><input type="checkbox" class="sched-rep-day accent-teal-600" value="3" /><span>Qua</span></label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg surface-subtle text-[11px] font-semibold cursor-pointer"><input type="checkbox" class="sched-rep-day accent-teal-600" value="4" /><span>Qui</span></label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg surface-subtle text-[11px] font-semibold cursor-pointer"><input type="checkbox" class="sched-rep-day accent-teal-600" value="5" /><span>Sex</span></label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg surface-subtle text-[11px] font-semibold cursor-pointer"><input type="checkbox" class="sched-rep-day accent-teal-600" value="6" /><span>Sáb</span></label>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="block text-xs font-semibold text-muted">Cor de destaque</span>
+          <input type="hidden" id="sched-color" value="teal" />
+          <div id="sched-color-picker" class="flex items-center gap-2">
+            <button type="button" onclick="selectScheduleColor('teal')" data-scol="teal" class="scol-btn w-7 h-7 rounded-lg bg-teal-500 transition" title="Verde-azulado"></button>
+            <button type="button" onclick="selectScheduleColor('sky')" data-scol="sky" class="scol-btn w-7 h-7 rounded-lg bg-sky-500 transition" title="Azul"></button>
+            <button type="button" onclick="selectScheduleColor('emerald')" data-scol="emerald" class="scol-btn w-7 h-7 rounded-lg bg-emerald-500 transition" title="Esmeralda"></button>
+            <button type="button" onclick="selectScheduleColor('amber')" data-scol="amber" class="scol-btn w-7 h-7 rounded-lg bg-amber-500 transition" title="Âmbar"></button>
+            <button type="button" onclick="selectScheduleColor('violet')" data-scol="violet" class="scol-btn w-7 h-7 rounded-lg bg-violet-500 transition" title="Violeta"></button>
+            <button type="button" onclick="selectScheduleColor('rose')" data-scol="rose" class="scol-btn w-7 h-7 rounded-lg bg-rose-500 transition" title="Rosa"></button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-500/15">
+          <button type="button" id="sched-delete-btn" onclick="deleteScheduleSlotFromModal()"
+            class="hidden px-3 py-2 rounded-xl text-xs font-bold text-rose-500 bg-rose-500/10 hover:bg-rose-500/20 transition">
+            Excluir Aula
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('modal-schedule-slot')" class="px-4 py-2 rounded-xl text-xs font-semibold surface-subtle">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-500 text-white transition">Salvar Aula</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: COLAR HORÁRIO DO SUAP / TEXTO ==================== -->
+  <div id="modal-schedule-paste" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('modal-schedule-paste')" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-extrabold">Importar Grade por Texto / SUAP</h3>
+          <p class="text-[11px] text-muted">Cole linhas do horário do SUAP (ex.: <code>2M12</code>, <code>2V12</code>, <code>3T34</code>) ou no formato <code>Segunda 13:30-15:10 Redes | Lab 2</code>.</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-schedule-paste')" class="p-1.5 rounded-lg surface-subtle text-xs">✕</button>
+      </div>
+
+      <textarea id="sched-paste-input" rows="6" oninput="updateSchedulePastePreview()"
+        placeholder="Exemplos aceitos:&#10;Segunda 07:30 - 09:10 Matemática Aplicada | Sala 204&#10;Terça 13:30 às 15:10 Redes de Computadores | Lab 2&#10;2V12 / 4V34 Programação Web - Lab Info 1"
+        class="w-full p-3 rounded-xl text-xs font-mono surface-subtle outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+
+      <div id="sched-paste-preview" class="space-y-1.5 text-xs"></div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-500/15">
+        <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+          <input id="sched-paste-replace" type="checkbox" class="accent-teal-600 rounded" />
+          <span>Substituir grade atual</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('modal-schedule-paste')" class="px-4 py-2 rounded-xl text-xs font-semibold surface-subtle">Cancelar</button>
+          <button type="button" onclick="confirmSchedulePasteImport()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-500 text-white transition">Importar Aulas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE CONFIRMAÇÃO ==================== -->
+  <div id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title" onclick="if(event.target===this)closeConfirmDialog(false)" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+    <div class="surface-card rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <h3 id="confirm-title" class="text-base font-extrabold">Confirmar ação</h3>
+      <p id="confirm-message" class="text-xs text-muted leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeConfirmDialog(false)" class="px-4 py-2 rounded-xl text-xs font-semibold surface-subtle">Cancelar</button>
+        <button type="button" onclick="closeConfirmDialog(true)" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BUSCA RÁPIDA GLOBAL (Ctrl+K) ==================== -->
+  <div id="modal-global-search" role="dialog" aria-modal="true" aria-label="Busca rápida global" onclick="if(event.target===this)closeModal('modal-global-search')" class="fixed inset-0 z-50 hidden items-start justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-6 pt-12 sm:pt-20">
+    <div class="surface-card rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b flex items-center gap-2.5" style="border-color: var(--border-subtle);">
+        <svg class="w-4 h-4 text-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="global-search-input" type="text" oninput="renderGlobalSearchResults(this.value)"
+          placeholder="Buscar matéria, entrega, horário, anotação ou vídeo..."
+          class="flex-1 min-w-0 bg-transparent text-sm outline-none" autocomplete="off" />
+        <button type="button" onclick="closeModal('modal-global-search')" class="px-2 py-1 rounded-md text-[11px] font-mono text-muted hover:text-[var(--text-main)]">Esc</button>
+      </div>
+      <div id="global-search-results" class="max-h-[60vh] overflow-y-auto divide-y divide-hairline p-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADIÇÃO RÁPIDA (+) ==================== -->
+  <div id="modal-quick-add" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('modal-quick-add')" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+    <div class="surface-card rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm font-bold">Adição rápida</h3>
+        <button type="button" onclick="closeModal('modal-quick-add')" class="p-1.5 rounded-lg surface-subtle text-xs">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl surface-subtle text-xs" role="tablist">
+        <button type="button" role="tab" onclick="setQuickAddMode('task')" data-qa-mode="task" class="qa-mode-btn py-1.5 rounded-lg font-medium transition">Entrega</button>
+        <button type="button" role="tab" onclick="setQuickAddMode('note')" data-qa-mode="note" class="qa-mode-btn py-1.5 rounded-lg font-medium transition">Nota</button>
+        <button type="button" role="tab" onclick="setQuickAddMode('video')" data-qa-mode="video" class="qa-mode-btn py-1.5 rounded-lg font-medium transition">Vídeo</button>
+      </div>
+
+      <form id="qa-form-task" onsubmit="submitQuickAddTask(event)" class="space-y-3 text-xs">
+        <div>
+          <label for="qa-task-title" class="block text-muted font-medium mb-1">Título *</label>
+          <input id="qa-task-title" type="text" required maxlength="140" placeholder="Ex.: Prova de Física · Lista 3"
+            class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="qa-task-date" class="block text-muted font-medium mb-1">Data *</label>
+            <input id="qa-task-date" type="date" required
+              class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="qa-task-category" class="block text-muted font-medium mb-1">Tipo</label>
+            <select id="qa-task-category" class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="Prova Presencial">Prova</option>
+              <option value="Moodle">Atividade / Moodle</option>
+              <option value="Trabalho">Trabalho</option>
+              <option value="Lista">Lista</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="qa-task-subject" class="block text-muted font-medium mb-1">Matéria (opcional)</label>
+          <select id="qa-task-subject" class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="">Geral</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-quick-add')" class="px-3.5 py-2 rounded-lg font-medium text-muted hover:text-[var(--text-main)]">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg font-semibold bg-teal-600 hover:bg-teal-500 text-white transition">Salvar entrega</button>
+        </div>
+      </form>
+
+      <form id="qa-form-note" onsubmit="submitQuickAddNote(event)" class="hidden space-y-3 text-xs">
+        <div>
+          <label for="qa-note-subject" class="block text-muted font-medium mb-1">Caderno</label>
+          <select id="qa-note-subject" class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="geral">Geral</option>
+          </select>
+        </div>
+        <div>
+          <label for="qa-note-text" class="block text-muted font-medium mb-1">Anotação *</label>
+          <textarea id="qa-note-text" rows="4" required maxlength="4000" placeholder="Escreva um resumo rápido, conteúdo de prova ou recado..."
+            class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-teal-500 resize-y"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-quick-add')" class="px-3.5 py-2 rounded-lg font-medium text-muted hover:text-[var(--text-main)]">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg font-semibold bg-teal-600 hover:bg-teal-500 text-white transition">Salvar no Caderno</button>
+        </div>
+      </form>
+
+      <form id="qa-form-video" onsubmit="submitQuickAddVideo(event)" class="hidden space-y-3 text-xs">
+        <div>
+          <label for="qa-video-url" class="block text-muted font-medium mb-1">Link do vídeo *</label>
+          <input id="qa-video-url" type="url" required placeholder="https://www.youtube.com/watch?v=..."
+            class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div>
+          <label for="qa-video-title" class="block text-muted font-medium mb-1">Título (opcional)</label>
+          <input id="qa-video-title" type="text" maxlength="140" placeholder="Ex.: Revisão de Derivadas"
+            class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div>
+          <label for="qa-video-subject" class="block text-muted font-medium mb-1">Matéria</label>
+          <select id="qa-video-subject" class="w-full px-3 py-2 rounded-xl surface-subtle outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="geral">Geral</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-quick-add')" class="px-3.5 py-2 rounded-lg font-medium text-muted hover:text-[var(--text-main)]">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg font-semibold bg-teal-600 hover:bg-teal-500 text-white transition">Salvar em Meus Vídeos</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CONTAINER DE TOASTS ==================== -->
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-4 left-3 right-3 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

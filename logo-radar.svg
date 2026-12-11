@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="radar-brand-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d9488" />
+      <stop offset="55%" stop-color="#0f3d44" />
+      <stop offset="100%" stop-color="#091624" />
+    </linearGradient>
+    <linearGradient id="radar-brand-sweep" x1="256" y1="88" x2="424" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="500" height="500" rx="122" fill="url(#radar-brand-bg)" stroke="rgba(255,255,255,0.22)" stroke-width="12" />
+  <path d="M256 256L256 92A164 164 0 0 1 420 256Z" fill="url(#radar-brand-sweep)" />
+  <circle cx="256" cy="256" r="164" stroke="rgba(255,255,255,0.22)" stroke-width="16" />
+  <path d="M256 92A164 164 0 0 1 420 256" stroke="#5eead4" stroke-width="21" stroke-linecap="round" />
+  <circle cx="256" cy="256" r="88" stroke="rgba(255,255,255,0.48)" stroke-width="16" />
+  <path d="M256 256L364 148" stroke="#ffffff" stroke-width="26" stroke-linecap="round" />
+  <circle cx="256" cy="256" r="29" fill="#ffffff" />
+  <circle cx="364" cy="148" r="34" fill="#34d399" stroke="#ffffff" stroke-width="16" />
+</svg>
