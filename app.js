@@ -2179,6 +2179,7 @@
           const src = s.stages && s.stages[i] ? s.stages[i] : {};
           stages[i] = {
             nota: Math.max(0, parseNumOrNull(src.nota) ?? 0),
+            suapGradePosted: src.suapGradePosted,
             rec: Math.max(0, parseRecZeroDefault(src.rec)),
             faltas: parseNumOrNull(src.faltas),
             maxPoints: parseNumOrNull(src.maxPoints),
@@ -2731,7 +2732,7 @@
 
       const shouldIgnoreSwipeTarget = (target) => {
         if (!target || !(target instanceof Element)) return true;
-        if (target.closest('header, nav, [role="dialog"], .fixed.inset-0[id^="modal-"], input, textarea, select, [contenteditable="true"]')) {
+        if (target.closest('header, nav, [role="dialog"], .fixed.inset-0[id^="modal-"], .swipe-task-row, input, textarea, select, [contenteditable="true"]')) {
           return true;
         }
         let el = target;
@@ -3273,11 +3274,42 @@
       renderOverviewTab();
     }
 
+    const taskCompletionUndo = new WeakMap();
+
+    function completeTaskWithUndo(taskId) {
+      const task = state.tasks.find(item => item.id === taskId);
+      if (!task || task.status === 'done') return;
+      const previousStatus = task.status;
+      const completion = {};
+      taskCompletionUndo.set(task, completion);
+      task.status = 'done';
+      hapticTap(12);
+      saveState();
+      renderAll();
+      showToast('Entrega concluída.', 'success', {
+        actionLabel: 'Desfazer',
+        duration: 8500,
+        onAction: () => {
+          if (!state.tasks.includes(task) || task.status !== 'done' || taskCompletionUndo.get(task) !== completion) return;
+          taskCompletionUndo.delete(task);
+          task.status = previousStatus;
+          saveState();
+          renderAll();
+          showToast('Conclusão desfeita.', 'info');
+        }
+      });
+    }
+
     function toggleTaskDoneQuick(taskId) {
-      const t = state.tasks.find(x => x.id === taskId);
-      if (!t) return;
-      t.status = t.status === 'done' ? 'todo' : 'done';
-      hapticTap(t.status === 'done' ? 12 : 6);
+      const task = state.tasks.find(item => item.id === taskId);
+      if (!task) return;
+      if (task.status !== 'done') {
+        completeTaskWithUndo(taskId);
+        return;
+      }
+      taskCompletionUndo.delete(task);
+      task.status = 'todo';
+      hapticTap(6);
       saveState();
       renderAll();
     }
@@ -3550,61 +3582,80 @@
         </div>`;
     }
 
+    function taskSubjectFromTitle(title, subjects = state.subjects) {
+      const words = value => normalizeText(value).replace(/[^a-z0-9]+/g, ' ').trim();
+      const taskTitle = ' ' + words(title) + ' ';
+      const candidates = [];
+      for (const subject of subjects) {
+        const fullName = words(subject.name);
+        const baseName = words(String(subject.name || '').replace(/\s+[-–—]\s+(?:(?:turma|grupo)\s+)?(?:[a-z]|\d{1,2}[a-z]?)$/i, ''));
+        const phrase = [fullName, baseName].find(name => name.length >= 3 && taskTitle.includes(' ' + name + ' '));
+        if (phrase) candidates.push({ id: subject.id, phrase });
+      }
+      const distinct = candidates.filter(candidate => !candidates.some(other =>
+        other.phrase !== candidate.phrase && (' ' + other.phrase + ' ').includes(' ' + candidate.phrase + ' ')));
+      return distinct.length === 1 ? distinct[0].id : '';
+    }
+
+    function bindTaskSubjectSuggestion(prefix, hasExistingSubject = false) {
+      const title = document.getElementById(prefix + '-task-title');
+      const picker = document.getElementById(prefix + '-task-subject');
+      const hint = document.getElementById(prefix + '-task-subject-hint');
+      if (!title || !picker || !hint) return;
+
+      let locked = hasExistingSubject;
+      hint.textContent = '';
+      picker.onchange = () => {
+        locked = true;
+        hint.textContent = '';
+      };
+      title.oninput = () => {
+        if (locked) return;
+        picker.value = taskSubjectFromTitle(title.value);
+        hint.textContent = picker.value ? 'Matéria sugerida pelo título. Você pode trocar.' : '';
+      };
+    }
+
     function attachSwipeToComplete(container) {
       if (!container) return;
       container.querySelectorAll('.swipe-task-row[data-swipe-task-id]').forEach(row => {
         if (row.dataset.swipeBound === '1') return;
         row.dataset.swipeBound = '1';
-        let startX = 0;
-        let startY = 0;
-        let active = false;
-        let lastDx = 0;
-
-        row.addEventListener('touchstart', ev => {
-          if (!ev.touches || ev.touches.length !== 1) return;
-          const tag = (ev.target?.tagName || '').toLowerCase();
-          if (tag === 'select' || tag === 'input' || tag === 'button' || tag === 'a') return;
-          startX = ev.touches[0].clientX;
-          startY = ev.touches[0].clientY;
-          active = true;
-          lastDx = 0;
-          row.style.transition = 'none';
-        }, { passive: true });
-
-        row.addEventListener('touchmove', ev => {
-          if (!active || !ev.touches || ev.touches.length !== 1) return;
-          const dx = ev.touches[0].clientX - startX;
-          const dy = ev.touches[0].clientY - startY;
-          if (dx > 10 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-            lastDx = Math.min(dx, 108);
-            row.style.transform = `translateX(${lastDx}px)`;
-            row.style.opacity = String(Math.max(0.55, 1 - lastDx / 220));
-          } else if (Math.abs(dy) > 16 && lastDx === 0) {
-            active = false;
-          }
-        }, { passive: true });
-
-        const finishSwipe = () => {
-          if (!active) return;
-          active = false;
-          row.style.transition = 'transform 160ms ease, opacity 160ms ease';
-          const taskId = row.dataset.swipeTaskId;
-          if (lastDx >= 72 && taskId) {
-            row.style.transform = 'translateX(120px)';
-            row.style.opacity = '0';
-            setTimeout(() => {
-              toggleTaskDoneQuick(taskId);
-              showToast('Entrega concluída pelo gesto.', 'success');
-            }, 130);
-          } else {
-            row.style.transform = '';
-            row.style.opacity = '';
-          }
-          lastDx = 0;
+        let gesture = null;
+        const clear = () => {
+          gesture = null;
+          row.classList.remove('task-swiping', 'task-swipe-ready');
+          row.style.removeProperty('--task-offset');
         };
 
-        row.addEventListener('touchend', finishSwipe, { passive: true });
-        row.addEventListener('touchcancel', finishSwipe, { passive: true });
+        row.addEventListener('pointerdown', event => {
+          if (event.pointerType === 'mouse' || !event.isPrimary ||
+              event.target.closest('button, a, input, select, textarea, label, [contenteditable], [role="button"]')) return;
+          gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, distance: 0 };
+        });
+        row.addEventListener('pointermove', event => {
+          if (!gesture || event.pointerId !== gesture.id) return;
+          const dx = event.clientX - gesture.x;
+          const dy = event.clientY - gesture.y;
+          if (!gesture.distance && (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) || dx < -12)) {
+            clear();
+            return;
+          }
+          if (!gesture.distance && (dx < 12 || dx < Math.abs(dy) * 1.4)) return;
+          if (!row.hasPointerCapture(event.pointerId)) row.setPointerCapture(event.pointerId);
+          gesture.distance = Math.max(0, Math.min(dx, 110));
+          row.classList.add('task-swiping');
+          row.classList.toggle('task-swipe-ready', gesture.distance >= 76);
+          row.style.setProperty('--task-offset', gesture.distance + 'px');
+        });
+        row.addEventListener('pointerup', event => {
+          if (!gesture || event.pointerId !== gesture.id) return;
+          const complete = gesture.distance >= 76;
+          clear();
+          if (complete) completeTaskWithUndo(row.dataset.swipeTaskId);
+        });
+        row.addEventListener('pointercancel', clear);
+        row.addEventListener('lostpointercapture', clear);
       });
     }
 
@@ -3753,6 +3804,7 @@
       if (dateInp && !dateInp.value) dateInp.value = toLocalISO(new Date());
       const titleInp = document.getElementById('qa-task-title');
       if (titleInp) titleInp.value = '';
+      bindTaskSubjectSuggestion('qa');
       const noteText = document.getElementById('qa-note-text');
       if (noteText) noteText.value = '';
       const vidUrl = document.getElementById('qa-video-url');
@@ -4038,7 +4090,6 @@
 
       renderOverviewExamDayBanner(pendingTasks);
       renderOverviewSyncDiffBanner();
-      renderOverviewWrappedBanner();
       renderOverviewScheduleStrip();
       renderOverviewTodayPanel();
       renderOverviewStudyFirst(pendingTasks);
@@ -4604,7 +4655,7 @@
             <span class="col-span-3 text-xs font-extrabold">${getPeriodName(i, stagesCount)}</span>
             <div class="col-span-3">
               <input id="subj-e${i}-nota" type="text" inputmode="decimal" placeholder="0,0"
-                value="${formatCompactBR(st.nota)}" oninput="updateSubjectModalLiveTotal()"
+                value="${st.nota>0 || st.suapGradePosted===true ? gradeNumber(st.nota) : ''}" oninput="updateSubjectModalLiveTotal()"
                 class="w-full px-2 py-1.5 rounded-lg text-xs font-bold text-center surface-card outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div class="col-span-3">
@@ -4672,6 +4723,8 @@
           return;
         }
         stages[i] = {
+          ...stages[i],
+          suapGradePosted: parseNumOrNull(document.getElementById(`subj-e${i}-nota`)?.value)!==null,
           nota,
           rec,
           faltas: stages[i]?.faltas ?? null,
@@ -4719,6 +4772,7 @@
 
     /* ----- Detalhar Notas e Diário da Disciplina (Estilo SUAP) ----- */
     let currentDetailSubjectId = '';
+    const gradeDrafts=new Map();
 
     let editingDetailItemKey = null;
 
@@ -5021,7 +5075,9 @@
         if (subj) {
           const lastSyncMs = subj.meta?.detailSyncedAt ? Date.parse(subj.meta.detailSyncedAt) : 0;
           if (!lastSyncMs || Date.now() - lastSyncMs > 10 * 60 * 1000) {
-            if (getSessionToken('suap')) syncSubjectDetailFromSuap(subj.id, false);
+            if (getSessionToken('suap')) syncSubjectDetailFromSuap(subj.id, false).catch(() => {
+          if (currentDetailSubjectId === subj.id) document.getElementById('detail-feedback').textContent = 'Consulta indisponível. Cole a tabela do SUAP ou adicione as avaliações abaixo.';
+        });
           }
         }
       }
@@ -5037,6 +5093,38 @@
       return /^recupera/i.test(normalizeText(title || ''));
     }
 
+
+
+    function importForSubject(id,i) {
+      if (!state.subjects.some(s=>s.id===id)) return;
+      openSubjectDetailModal(id);
+      selectGradePeriod(i);
+      pasteForPeriod(i);
+    }
+    function gradeNumber(value) {
+      return Number(value).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2});
+    }
+    function gradeTarget(meta) {
+      return Number(meta)/(Number(meta)<=10 ? 10 : 100);
+    }
+    function gradeCells(title, score, max, meta, controls='') {
+      const valid = score != null && max > 0;
+      const needed = max > 0 ? Math.ceil(max * gradeTarget(meta) * 100 - 1e-8)/100 : null;
+      const pass = valid && score + 1e-8 >= needed;
+      const minimum = needed==null?'':'<small class="pts-minimum">Mín. '+gradeNumber(needed)+'</small>';
+      const label = score == null ? 'Pendente' : !valid ? 'Sem valor' : pass ? 'Na média' : 'Abaixo da média';
+      const tone = valid ? (pass ? 'pts-ok' : 'pts-low') : 'pts-none';
+      return '<tr><th scope="row">'+escapeHTML(title)+controls+'</th><td data-label="Nota" class="privacy-blur"><span class="pts-pill '+tone+'">'+(score==null?'—':gradeNumber(score))+'</span></td><td data-label="Vale">'+(max>0?gradeNumber(max):'—')+'</td><td data-label="Situação" class="privacy-blur"><span class="pts-status '+tone+'">'+label+'</span>'+minimum+'</td></tr>';
+    }
+    function gradeTable(items, meta, rows, recovery='') {
+      const graded=items.filter(x=>x.dist.notaVal!==null && !isRecoveryItemTitle(x.item.title));
+      const got=round2(graded.reduce((sum,x)=>sum+x.dist.notaVal,0));
+      const max=graded.every(x=>x.dist.hasMax)?round2(graded.reduce((sum,x)=>sum+x.dist.maxVal,0)):null;
+      const footer=graded.length ? '<tfoot>'+gradeCells('Total lançado',got,max,meta)+'</tfoot>' : '';
+      const pct=gradeTarget(meta)*100;
+      return '<div class="pts-sheet"><table><thead><tr><th>Atividade</th><th>Nota</th><th>Vale</th><th>Situação</th></tr></thead><tbody>'+rows+recovery+'</tbody>'+footer+'</table>'+
+        '<div class="pts-caption privacy-blur">Média: '+formatCompactBR(pct)+'%'+(max>0?' · Mínimo: '+gradeNumber(max*gradeTarget(meta))+' pts · Aproveitamento: '+gradeNumber(got*100/max)+'%':'')+'</div></div>';
+    }
     function renderEarnedActivitiesList(subj, stageIdx, stagesCount, metaPts, opts = {}) {
       const editable = Boolean(opts.editable);
       const st = subj?.stages?.[stageIdx] || { nota: 0, rec: 0, faltas: null, maxPoints: null, items: [] };
@@ -5050,111 +5138,38 @@
       );
 
       if (!visibleItems.length && !ev.didRec) {
-        const hasStageGrade = ev.nota > 0;
-        return `
-          <div class="rounded-xl surface-card border px-3.5 py-3 flex flex-wrap items-baseline justify-between gap-2" style="border-color: var(--border-subtle);">
-            <span class="text-xs font-medium">
-              ${hasStageGrade
-                ? `Você ganhou <strong class="privacy-blur text-emerald-500 tabular-nums">+${formatNumBR(ev.nota)}</strong> de ${formatCompactBR(sd.stageCeiling)} pts no ${stageIdx + 1}º ${periodShort}`
-                : `Ainda sem nota lançada no ${stageIdx + 1}º ${periodShort}`}
-            </span>
-            ${hasStageGrade ? `<span class="text-[11px] text-muted">Nota fechada do boletim</span>` : ''}
-          </div>
-        `;
+        return '<p class="text-xs text-muted">Nenhuma atividade salva nesta etapa.</p>';
       }
 
       const rowsHtml = visibleItems.map(({ item: it, dist }) => {
         const editKey = `${stageIdx}:${it.id}`;
         if (editable && editingDetailItemKey === editKey) {
           return `
-            <div class="p-2.5 bg-teal-500/[0.06]">
+            <tr><td colspan="4" class="p-2.5">
               <form onsubmit="saveEditDetailItem(event, ${stageIdx}, '${escapeHTML(it.id)}')" class="grid grid-cols-12 gap-1.5 items-center">
                 <input name="title" type="text" required value="${escapeHTML(it.title)}" placeholder="O que você fez (ex.: Prova 1, Lista...)"
                   class="col-span-12 sm:col-span-5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium surface-card outline-none focus:ring-1 focus:ring-teal-500" />
-                <input name="max" type="text" inputmode="decimal" value="${dist.maxVal !== null ? formatCompactBR(dist.maxVal) : ''}" placeholder="Valor (pts)"
+                <input name="max" type="text" inputmode="decimal" value="${dist.maxVal !== null ? gradeNumber(dist.maxVal) : ''}" placeholder="Valor (pts)"
                   class="col-span-4 sm:col-span-2 px-2 py-1.5 rounded-lg text-[11px] text-center surface-card outline-none focus:ring-1 focus:ring-teal-500" />
-                <input name="nota" type="text" inputmode="decimal" value="${dist.notaVal !== null ? formatCompactBR(dist.notaVal) : ''}" placeholder="Ganhou"
+                <input name="nota" type="text" inputmode="decimal" value="${dist.notaVal !== null ? gradeNumber(dist.notaVal) : ''}" placeholder="Ganhou"
                   class="col-span-4 sm:col-span-2 px-2 py-1.5 rounded-lg text-[11px] text-center font-semibold surface-card outline-none focus:ring-1 focus:ring-teal-500" />
                 <div class="col-span-4 sm:col-span-3 flex items-center justify-end gap-1">
                   <button type="submit" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-teal-600 hover:bg-teal-500 text-white">Salvar</button>
                   <button type="button" onclick="cancelEditDetailItem()" class="px-2.5 py-1.5 rounded-lg text-[11px] text-muted surface-subtle">✕</button>
                 </div>
               </form>
-            </div>
+            </td></tr>
           `;
         }
 
-        const metaBits = [];
-        if (it.data) metaBits.push(escapeHTML(it.data));
 
-        let scoreHtml = '';
-        if (dist.status === 'pending') {
-          scoreHtml = `<span class="text-[11px] text-amber-500 font-medium tabular-nums whitespace-nowrap">A lançar${dist.maxVal !== null ? ` · vale ${formatCompactBR(dist.maxVal)}` : ''}</span>`;
-        } else {
-          const earnedCls = dist.gained > 0 ? 'text-emerald-500' : 'text-muted';
-          const prefix = dist.gained > 0 ? '+' : '';
-          scoreHtml = `
-            <span class="privacy-blur text-xs font-semibold tabular-nums ${earnedCls} whitespace-nowrap">
-              ${prefix}${formatCompactBR(dist.gained)}${dist.maxVal !== null ? `<span class="text-muted font-normal">/${formatCompactBR(dist.maxVal)}</span>` : ' pts'}
-            </span>
-          `;
-        }
-
-        return `
-          <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-[var(--bg-hover)]/50 transition">
-            <div class="min-w-0 flex-1">
-              <p class="text-xs font-medium leading-snug truncate">${escapeHTML(it.title)}</p>
-              ${metaBits.length ? `<p class="text-[10px] text-muted mt-0.5">${metaBits.join(' · ')}</p>` : ''}
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              ${scoreHtml}
-              ${editable ? `
-                <div class="inline-flex items-center gap-0.5 pl-1 border-l" style="border-color: var(--border-subtle);">
-                  <button type="button" onclick="startEditDetailItem(${stageIdx}, '${escapeHTML(it.id)}')" title="${dist.status === 'pending' ? 'Lançar nota' : 'Editar atividade'}"
-                    class="text-[11px] text-muted hover:text-teal-500 px-1.5 py-0.5 rounded transition">${dist.status === 'pending' ? 'Lançar' : 'Editar'}</button>
-                  <button type="button" onclick="deleteDetailAssessmentItem(${stageIdx}, '${escapeHTML(it.id)}')" title="Remover atividade"
-                    class="text-[11px] text-muted hover:text-rose-500 px-1 py-0.5 transition">✕</button>
-                </div>
-              ` : ''}
-            </div>
-          </div>
-        `;
+        const controls = editable ? `<div class="pts-actions">
+          <button type="button" onclick="startEditDetailItem(${stageIdx},'${escapeHTML(it.id)}')">${dist.status==='pending'?'Lançar':'Editar'}</button>
+          <button type="button" aria-label="Remover atividade" onclick="deleteDetailAssessmentItem(${stageIdx},'${escapeHTML(it.id)}')">×</button></div>` : '';
+        return gradeCells(it.title,dist.notaVal,dist.maxVal,metaPts,controls);
       }).join('');
-
-      const recRowHtml = (ev.didRec && ev.rec > 0 && !visibleItems.some(({ item }) => isRecoveryItemTitle(item.title))) ? `
-        <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-[var(--bg-hover)]/50 transition">
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-medium leading-snug">Recuperação ${stageIdx + 1}ª Etapa${ev.usedRec ? ' <span class="text-[10px] text-emerald-500 font-semibold">· prevalece</span>' : ''}</p>
-          </div>
-          <span class="privacy-blur text-xs font-semibold tabular-nums text-emerald-500 whitespace-nowrap shrink-0">
-            +${formatCompactBR(ev.rec)}<span class="text-muted font-normal">/${formatCompactBR(sd.stageCeiling)}</span>
-          </span>
-        </div>
-      ` : '';
-
-      const earnedItemsCount = visibleItems.filter(({ dist }) => dist.status !== 'pending' && dist.gained > 0).length;
-      const footerTotal = visibleItems.length ? sd.gained : ev.effective;
-
-      return `
-        <div class="rounded-xl surface-card overflow-hidden border" style="border-color: var(--border-subtle);">
-          <div class="px-3.5 py-2 border-b flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-wide text-muted" style="border-color: var(--border-subtle);">
-            <span>O que você fez pra ganhar pontos</span>
-            <span>Ganhou / Valor</span>
-          </div>
-          <div class="divide-y divide-hairline">
-            ${rowsHtml}
-            ${recRowHtml}
-          </div>
-          <div class="px-3.5 py-2 border-t flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums bg-[var(--bg-subtle)]/40" style="border-color: var(--border-subtle);">
-            <span class="text-muted">
-              ${earnedItemsCount > 0 ? `${earnedItemsCount} ${earnedItemsCount === 1 ? 'atividade pontuada' : 'atividades pontuadas'}` : `${visibleItems.length} atividade(s)`}${sd.pending > 0 ? ` · ${formatCompactBR(sd.pending)} pts a lançar` : ''}
-            </span>
-            <span class="privacy-blur font-semibold text-emerald-500">
-              Total ganho: +${formatNumBR(footerTotal)} <span class="text-muted font-normal">/ ${formatCompactBR(sd.stageCeiling)} pts</span>
-            </span>
-          </div>
-        </div>
-      `;
+      const rec = ev.didRec && !visibleItems.some(x=>isRecoveryItemTitle(x.item.title)) ? gradeCells('Recuperação',ev.rec,sd.stageCeiling,metaPts) : '';
+      return gradeTable(visibleItems,metaPts,rowsHtml,rec);
     }
 
     function renderInlineSubjectGradesPanel(subj, stagesCount, metaPts) {
@@ -5182,7 +5197,7 @@
       return `
         <div class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1">
+            <div class="flex flex-wrap items-center gap-1">
               ${stageTabs}
             </div>
             <button type="button" onclick="openSubjectDetailModal('${escapeHTML(subj.id)}')"
@@ -5191,6 +5206,10 @@
             </button>
           </div>
           ${renderEarnedActivitiesList(subj, activeStage, stagesCount, metaPts, { editable: false })}
+          <div class="flex flex-wrap gap-3 items-center text-xs">
+            <button type="button" class="font-semibold text-teal-500 py-2" onclick="importForSubject('${escapeHTML(subj.id)}',${activeStage})">Colar avaliações do ${getPeriodName(activeStage,stagesCount)}</button>
+            <button type="button" class="text-muted py-2" onclick="openSubjectModal('${escapeHTML(subj.id)}',${activeStage})">Editar nota</button>
+          </div>
         </div>
       `;
     }
@@ -5216,7 +5235,28 @@
     function loadSubjectDetail(subjectId) {
       const subj = state.subjects.find(s => s.id === subjectId);
       if (!subj) return;
+      const area=document.getElementById('detail-paste-area');
+      const mode=document.getElementById('detail-paste-stage');
+      if(currentDetailSubjectId && area.value?.trim()){
+        gradeDrafts.set(currentDetailSubjectId,{text:area.value,mode:mode.value});
+      } else if(currentDetailSubjectId) gradeDrafts.delete(currentDetailSubjectId);
       currentDetailSubjectId = subj.id;
+      const periods = state.config.stages === 4 ? 4 : 3;
+      document.getElementById('detail-paste-stage').innerHTML = '<option value="auto">Detectar pelo título da etapa</option>' +
+        Array.from({length: periods}, (_,i) => '<option value="' + i + '">' + getPeriodName(i, periods) + '</option>').join('');
+      document.getElementById('detail-paste-area').value = '';
+      document.getElementById('detail-paste-details').open = false;
+      document.getElementById('detail-paste-preview').textContent='';
+      document.getElementById('detail-feedback').textContent = '';
+      const draft=gradeDrafts.get(subj.id);
+      if(draft) {
+        area.value=draft.text;
+        if(draft.mode!=='auto' && +draft.mode<periods) expandedSuapStageBySubj[subj.id]=+draft.mode;
+        mode.value=draft.mode==='auto'||Number(draft.mode)<periods?draft.mode:'auto';
+        document.getElementById('detail-paste-details').closest('.grade-tools').open=true;
+        document.getElementById('detail-paste-details').open=true;
+        previewGradesPaste();
+      }
       editingDetailItemKey = null;
       renderSubjectDetailModal();
 
@@ -5256,7 +5296,11 @@
     function focusDetailPasteBox() {
       const det = document.getElementById('detail-paste-details');
       const area = document.getElementById('detail-paste-area');
-      if (det) det.open = true;
+      if (det) {
+        const tools = det.closest('.grade-tools');
+        if (tools) tools.open = true;
+        det.open = true;
+      }
       if (area) {
         area.scrollIntoView({ behavior: 'smooth', block: 'center' });
         setTimeout(() => area.focus(), 180);
@@ -5371,6 +5415,35 @@
       showToast('Distribuição de exemplo carregada. Você pode editar ou remover cada avaliação.', 'success');
     }
 
+
+    function selectGradePeriod(i) {
+      expandedSuapStageBySubj[currentDetailSubjectId]=i;
+      const mode = document.getElementById('detail-paste-stage').value;
+      const preview = document.getElementById('detail-paste-preview');
+      const hasDraft = !!document.getElementById('detail-paste-area').value?.trim();
+      const other = hasDraft && mode!=='auto' && mode!==String(i);
+      if(!hasDraft) document.getElementById('detail-paste-stage').value=String(i);
+      preview.hidden=other;
+      if(other) document.getElementById('detail-paste-details').open=false;
+      const box=document.getElementById('detail-stages-box');
+      if(box?.children) Array.from(box.children).forEach((card,n)=>card.hidden=n!==i);
+      const tabs=document.getElementById('detail-trimesters-grid');
+      tabs?.querySelectorAll?.('button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+    }
+
+    function pasteForPeriod(i) {
+      const mode=document.getElementById('detail-paste-stage');
+      if(document.getElementById('detail-paste-area').value.trim() && mode.value!==String(i)){
+        if(mode.value!=='auto') selectGradePeriod(Number(mode.value));
+        focusDetailPasteBox();
+        showToast('Há uma prévia nesta matéria. Confira a etapa antes de importar.', 'info');
+        return;
+      }
+      selectGradePeriod(i);
+      mode.value=String(i);
+      previewGradesPaste();
+      focusDetailPasteBox();
+    }
     function renderSubjectDetailModal() {
       const subj = state.subjects.find(s => s.id === currentDetailSubjectId);
       if (!subj) return;
@@ -5381,6 +5454,7 @@
       const diffPts = Math.round((metaPts - total) * 10) / 10;
       const m = subj.meta || {};
       const subjDist = analyzeSubjectDistribution(subj, stagesCount, metaPts);
+
 
       const suapLink = document.getElementById('detail-open-suap-link');
       if (suapLink) {
@@ -5436,49 +5510,11 @@
       `;
 
       const trimGridEl = document.getElementById('detail-trimesters-grid');
-      if (trimGridEl) {
-        const periodLabelPlural = stagesCount === 3 ? 'Trimestre' : 'Bimestre';
-        trimGridEl.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[11px] font-medium uppercase tracking-wide text-muted">Notas por ${periodLabelPlural}</p>
-            <span class="text-[10px] text-muted hidden sm:inline">Toque em um ${periodLabelPlural.toLowerCase()} para editar</span>
-          </div>
-          <div class="grid ${stagesCount === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2">
-            ${Array.from({ length: stagesCount }, (_, i) => {
-              const st = subj.stages[i] || { nota: 0, rec: 0, faltas: null, maxPoints: null, items: [] };
-              const ev = evaluateTrimester(st);
-              const sd = subjDist.byStage[i];
-              const refMax = sd && sd.poolMax > 0 ? sd.poolMax : getDefaultStageMaxPoints(i, stagesCount, metaPts);
-              const pct = refMax > 0 ? Math.min(100, Math.round((ev.effective / refMax) * 100)) : 0;
-              const scoreCls = ev.usedRec ? 'text-emerald-500' : (ev.effective > 0 ? '' : 'text-muted');
-              return `
-                <button type="button" onclick="editSubjectFromDetail(${i})"
-                  title="${escapeHTML(ev.tooltip)}"
-                  class="text-left p-2.5 sm:p-3 rounded-xl surface-subtle hover:border-teal-500/40 transition flex flex-col justify-between gap-1.5">
-                  <div class="flex items-center justify-between gap-1 min-w-0">
-                    <span class="text-[10px] sm:text-[11px] font-medium text-muted whitespace-nowrap">
-                      <span class="sm:hidden">${i + 1}º ${stagesCount === 3 ? 'Trim' : 'Bim'}</span>
-                      <span class="hidden sm:inline">${i + 1}º ${periodLabelPlural}</span>
-                    </span>
-                    ${ev.usedRec ? '<span class="text-[10px] font-semibold text-emerald-500 whitespace-nowrap shrink-0">REC ↑</span>' : ''}
-                  </div>
-                  <div class="flex items-baseline gap-1">
-                    <span class="privacy-blur text-lg sm:text-xl font-semibold tabular-nums leading-none ${scoreCls}">${formatNumBR(ev.effective)}</span>
-                    <span class="text-[10px] text-muted tabular-nums">/${formatCompactBR(refMax)}</span>
-                  </div>
-                  <div class="w-full h-1 rounded-full bg-slate-500/15 overflow-hidden">
-                    <div class="h-full rounded-full ${ev.usedRec ? 'bg-emerald-500' : 'bg-teal-500'} transition-all" style="width:${pct}%"></div>
-                  </div>
-                  <div class="text-[10px] text-muted leading-tight flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-1.5 tabular-nums">
-                    <span>Nota: <strong>${formatNumBR(ev.nota)}</strong></span>
-                    <span>Rec: <strong>${ev.didRec ? formatNumBR(ev.rec) : '0'}</strong></span>
-                  </div>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        `;
-      }
+      if(trimGridEl) trimGridEl.innerHTML='<div class="period-switch">'+subjDist.byStage.map((sd,i)=>
+        '<button type="button" onclick="selectGradePeriod('+i+')">'+getPeriodName(i,stagesCount)+'<span>'+sd.count+' '+(sd.count===1?'atividade':'atividades')+'</span></button>'
+      ).join('')+'</div>';
+      const chosen=expandedSuapStageBySubj[subj.id];
+      const initial = Number.isInteger(chosen) && chosen<stagesCount ? chosen : Math.max(0,subjDist.byStage.findIndex(sd=>sd.count>0));
 
       document.getElementById('detail-stages-box').innerHTML = Array.from({ length: stagesCount }, (_, i) => {
         const st = subj.stages[i] || { nota: 0, rec: 0, faltas: null, maxPoints: null, items: [] };
@@ -5489,15 +5525,20 @@
         const tableHtml = renderEarnedActivitiesList(subj, i, stagesCount, metaPts, { editable: true });
 
         return `
-          <div class="p-3.5 rounded-2xl surface-subtle space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="detail-stage-${i}" class="grade-stage space-y-3">
+            <div class="grade-stage-heading">
               <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                <span class="text-xs sm:text-sm font-semibold">${fullPeriodName}</span>
+                <span class="grade-stage-title">${fullPeriodName}</span>
                 <span class="privacy-blur text-xs font-semibold tabular-nums ${ev.usedRec ? 'text-emerald-500' : 'text-teal-500'}">
                   ${formatNumBR(ev.effective)} / ${formatCompactBR(sd.stageCeiling)} pts${ev.usedRec ? ' (REC ↑)' : ''}
                 </span>
                 ${st.faltas !== null && st.faltas !== undefined ? `<span class="text-[11px] text-muted tabular-nums">${formatCompactBR(st.faltas)} falta(s)</span>` : ''}
               </div>
+            </div>
+
+            ${tableHtml}
+            <details class="grade-tools grade-stage-tools" ${editingDetailItemKey?.startsWith(i+':') ? 'open' : ''}>
+              <summary>Editar notas, adicionar ou colar atividades</summary>
               <div class="flex flex-wrap items-center gap-2 text-[11px]">
                 <label class="inline-flex items-center gap-1 text-muted" title="Total de pontos que vale o ${fullPeriodName}">
                   <span>Vale</span>
@@ -5513,11 +5554,11 @@
                 ` : ''}
                 <button type="button" onclick="editSubjectFromDetail(${i})" class="text-[11px] font-medium text-muted hover:text-teal-500 transition" title="Editar nota ou recuperação do ${fullPeriodName}">Editar nota</button>
               </div>
-            </div>
 
-            ${tableHtml}
+              <button type="button" onclick="pasteForPeriod(${i})" class="rg-secondary grade-paste-btn">Colar avaliações do ${fullPeriodName}</button>
 
-            <form onsubmit="addDetailAssessmentItem(event, ${i})" class="grid grid-cols-12 gap-1.5 pt-0.5">
+
+            <form onsubmit="addDetailAssessmentItem(event, ${i})" class="grade-add grid grid-cols-12 gap-1.5">
               <input name="title" type="text" required placeholder="+ Atividade, lista ou prova..."
                 class="col-span-12 sm:col-span-5 px-2.5 py-1.5 rounded-lg text-[11px] surface-card outline-none focus:ring-1 focus:ring-teal-500" />
               <input name="max" type="text" inputmode="decimal" placeholder="Valor (pts)" title="Quanto vale essa avaliação"
@@ -5525,12 +5566,14 @@
               <input name="nota" type="text" inputmode="decimal" placeholder="Nota (opc.)" title="Quanto você tirou (deixe vazio para -)"
                 class="col-span-4 sm:col-span-3 px-2 py-1.5 rounded-lg text-[11px] text-center font-semibold surface-card outline-none focus:ring-1 focus:ring-teal-500" />
               <button type="submit" class="col-span-4 sm:col-span-2 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-teal-600 hover:bg-teal-500 text-white transition">
-                + Add
+                Adicionar
               </button>
             </form>
+            </details>
           </div>
         `;
       }).join('');
+      selectGradePeriod(initial);
     }
 
     function startEditDetailItem(stageIdx, itemId) {
@@ -5641,12 +5684,13 @@
           ev.preventDefault();
           const area = document.getElementById('detail-paste-area');
           if (area) area.value = out.join('\n');
+          previewGradesPaste();
         }
       } catch (_) {}
     }
 
     function parseSuapDetalharPaste(rawText, fixedStageIdx = null) {
-      const lines = String(rawText || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+      const lines = String(rawText || '').replace(/\r/g, '').split('\n').map(l => l.includes('\t') ? l : l.trim()).filter(l => l.trim());
       const byStage = { 0: [], 1: [], 2: [], 3: [] };
       let curStage = fixedStageIdx !== null ? fixedStageIdx : 0;
       let colMap = null;
@@ -5685,8 +5729,8 @@
       for (const line of lines) {
         const norm = normalizeText(line);
         const detectedStage = detectStageHeading(norm);
-        if (detectedStage !== null && fixedStageIdx === null && !line.includes('\t')) {
-          curStage = detectedStage;
+        if (detectedStage !== null && !line.trim().includes('\t') && !line.includes('/')) {
+          if (fixedStageIdx === null) curStage = detectedStage;
           colMap = null;
           continue;
         }
@@ -5721,7 +5765,7 @@
               const maxRaw = colMap.max >= 0 ? (cols[colMap.max] ?? '') : '';
               const pesoRaw = colMap.peso >= 0 ? (cols[colMap.peso] ?? '') : '';
               const nota = isPendingToken(notaRaw) ? null : parseNumOrNull(notaRaw);
-              const max = parseNumOrNull(maxRaw);
+              const max = parseNumOrNull(maxRaw) ?? parseNumOrNull(pesoRaw);
               const peso = parseNumOrNull(pesoRaw) ?? max;
               const title = desc || tipo || sigla || cols[0];
               if (title && !isIgnoredRowTitle(title) && (nota !== null || max !== null)) {
@@ -5884,6 +5928,23 @@
       return byStage;
     }
 
+    function previewGradesPaste() {
+      const raw=document.getElementById('detail-paste-area').value;
+      const mode=document.getElementById('detail-paste-stage').value;
+      const box=document.getElementById('detail-paste-preview');
+      box.hidden=false;
+      if (!raw.trim()) {box.textContent='';return;}
+      if(mode==='auto' && !/(?:etapa|trimestre|bimestre)\s*[1-4]|[1-4][aoºª]?\s*(?:etapa|trimestre|bimestre)/i.test(normalizeText(raw))){
+        box.textContent='Selecione o trimestre ou bimestre acima.';return;
+      }
+      const parsed=parseSuapDetalharPaste(raw,mode==='auto'?null:Number(mode));
+      box.innerHTML=Object.entries(parsed).filter(([,items])=>items.length).map(([i,items])=>{
+        const data=items.map(item=>({item,dist:analyzeItemDistribution(item)}));
+        const rows=data.map(({item,dist})=>gradeCells(item.title,dist.notaVal,dist.maxVal,state.config.meta)).join('');
+        return '<h4 class="font-semibold py-2">Prévia sem salvar · '+items.length+(items.length===1?' atividade':' atividades')+' · '+getPeriodName(+i,state.config.stages)+'</h4>'+gradeTable(data,state.config.meta,rows);
+      }).join('') || 'Nenhuma avaliação identificada. Inclua o cabeçalho da tabela.';
+    }
+
     function importPastedSubjectDetail() {
       const subj = state.subjects.find(s => s.id === currentDetailSubjectId);
       if (!subj) return;
@@ -5895,7 +5956,16 @@
         return;
       }
       const fixed = mode === 'auto' ? null : Number(mode);
+      const periods = state.config.stages === 4 ? 4 : 3;
+      if (fixed === null && !/(?:etapa|trimestre|bimestre)\s*[1-4]|[1-4][aoºª]?\s*(?:etapa|trimestre|bimestre)/i.test(normalizeText(raw))) {
+        showToast('Escolha a etapa da tabela antes de importar.', 'warn');
+        document.getElementById('detail-paste-stage').focus();
+        return;
+      }
       const parsed = parseSuapDetalharPaste(raw, fixed);
+      if (periods === 3 && parsed[3].length) return showToast('Confira a etapa. O boletim está configurado para três trimestres.', 'warn');
+      const changed = Object.keys(parsed).filter(i => parsed[i].length && subj.stages[i]?.items?.length);
+      if (changed.length && !confirm('Substituir as avaliações de ' + changed.map(i => getPeriodName(Number(i), periods)).join(', ') + ' em ' + subj.name + '?')) return;
       let count = 0;
       [0, 1, 2, 3].forEach(idx => {
         if (parsed[idx] && parsed[idx].length) {
@@ -5908,6 +5978,11 @@
         return;
       }
       if (area) area.value = '';
+      gradeDrafts.delete(subj.id);
+      expandedSuapStageBySubj[subj.id]=[0,1,2,3].find(i=>parsed[i]?.length) ?? 0;
+      document.getElementById('detail-paste-details').open = false;
+      document.getElementById('detail-paste-preview').textContent='';
+      document.getElementById('detail-feedback').textContent = count + ' avaliação(ões) importada(s).';
       saveState();
       renderSubjectDetailModal();
       renderSuapTab();
@@ -5968,7 +6043,7 @@
 
       const getStageList = (et) => et?.avaliacoes || et?.avalicoes || et?.notas_avaliacoes || et?.configuracoes_avaliacoes || et?.configuracao_avaliacoes || et?.itens_avaliacao || et?.itens || et?.provas || et?.notas;
 
-      const etapasSource = root.etapas || root.notas_etapas || root.detalhes;
+      const etapasSource = root.etapas || root.notas_etapas || root.detalhes || (Array.isArray(root) && root.some(row => Array.isArray(getStageList(row))) ? root : null);
       if (Array.isArray(etapasSource)) {
         etapasSource.forEach((et, idx) => {
           const stIdx = (Number(et?.etapa || et?.numero || et?.ordem) || (idx + 1)) - 1;
@@ -5994,7 +6069,7 @@
         });
       }
 
-      const flatList = root.avaliacoes || root.notas_avaliacoes || root.configuracoes_avaliacoes || root.configuracao_avaliacoes || root.itens_avaliacao || root.notas || (Array.isArray(root.results) ? root.results : null);
+      const flatList = Array.isArray(root) ? root.filter(row => row && typeof row === "object" && (row.etapa || row.numero_etapa || row.trimestre || row.bimestre)) : root.avaliacoes || root.notas_avaliacoes || root.configuracoes_avaliacoes || root.configuracao_avaliacoes || root.itens_avaliacao || root.notas || (Array.isArray(root.results) ? root.results : null);
       if (Array.isArray(flatList) && flatList.length && !Object.values(byStage).some(a => a.length)) {
         const grouped = { 0: [], 1: [], 2: [], 3: [] };
         flatList.forEach(av => {
@@ -6106,6 +6181,8 @@
           }
         }
 
+        const existing = [0,1,2,3].filter(i => extractedStages[i].length && subj.stages[i]?.items?.length);
+        if (manual && existing.length && !confirm('Substituir avaliações de ' + subj.name + ' nas etapas ' + existing.map(i => i+1).join(', ') + ' pelos dados do SUAP?')) return { importedItems: 0, ok: false };
         if (!subj.meta) subj.meta = {};
         subj.meta.detailSyncedAt = new Date().toISOString();
 
@@ -6123,6 +6200,7 @@
             subj.meta.horarios = (typeof hRaw === 'string' ? hRaw : JSON.stringify(hRaw)).slice(0, 1200);
           }
           [0, 1, 2, 3].forEach(i => {
+            if (!subj.stages[i] || (!manual && subj.stages[i].items?.length)) return;
             if (extractedStages.stageMaxByIdx && extractedStages.stageMaxByIdx[i]) {
               subj.stages[i].maxPoints = extractedStages.stageMaxByIdx[i];
             }
@@ -6137,10 +6215,14 @@
         if (currentDetailSubjectId === subj.id) renderSubjectDetailModal();
         renderSuapTab();
         if (manual) {
+          if (currentDetailSubjectId===subj.id) {
+            document.getElementById('detail-feedback').textContent = importedItems ? importedItems+' avaliações recebidas.' : detail ? 'O SUAP respondeu sem a lista de avaliações. Cole a tabela acima.' : 'O diário não respondeu. Tente novamente mais tarde.';
+            if(!importedItems) focusDetailPasteBox();
+          }
           if (importedItems > 0) {
             showToast(`${importedItems} atividade(s) sincronizada(s) para ${subj.name}.`, 'success');
           } else {
-            showToast('O SUAP enviou apenas a nota fechada da etapa para esta matéria.', 'info');
+            showToast(detail ? 'O SUAP não retornou avaliações. Cole a tabela de distribuição.' : 'Não foi possível consultar as avaliações. Cole a tabela do SUAP.', 'info');
           }
         }
         return { importedItems, ok: Boolean(detail) };
@@ -6184,7 +6266,7 @@
     }
 
     function syncCurrentSubjectDetailFromSuap(manual = true) {
-      if (currentDetailSubjectId) syncSubjectDetailFromSuap(currentDetailSubjectId, manual);
+      if (currentDetailSubjectId) syncSubjectDetailFromSuap(currentDetailSubjectId, manual).catch(() => showToast('Erro ao consultar o SUAP. Cole a tabela de distribuição.', 'warn'));
     }
 
     /* =========================================================================
@@ -7271,6 +7353,7 @@
           const incomingMaxPts = parseNumOrNull(src.maxPoints);
           return {
             nota: src.nota ?? 0,
+            suapGradePosted: src.suapGradePosted,
             rec: src.rec ?? 0,
             faltas: incomingFaltas !== null ? incomingFaltas : (parseNumOrNull(prevSt.faltas)),
             maxPoints: incomingMaxPts !== null ? incomingMaxPts : parseNumOrNull(prevSt.maxPoints),
@@ -7790,6 +7873,11 @@
       const t = state.tasks.find(x => x.id === taskId);
       if (!t) return;
       const nextMap = { todo: 'doing', doing: 'done', done: 'todo' };
+      if (t.status === 'doing') {
+        completeTaskWithUndo(taskId);
+        return;
+      }
+      taskCompletionUndo.delete(t);
       t.status = nextMap[t.status] || 'done';
       hapticTap(t.status === 'done' ? 12 : 6);
       saveState();
@@ -8104,6 +8192,7 @@
       document.getElementById('edit-task-status').value = t.status;
       document.getElementById('edit-task-subject').value = t.subjectId || '';
       document.getElementById('edit-task-desc').value = t.description || '';
+      bindTaskSubjectSuggestion('edit', Boolean(t.subjectId));
       modalSubtasksDraft = t.subtasks.map(s => ({ ...s }));
       renderModalSubtasksDraft();
       openModal('modal-task');
@@ -8142,7 +8231,9 @@
       t.category = document.getElementById('edit-task-category').value;
       t.dueDate = document.getElementById('edit-task-date').value || t.dueDate;
       t.priority = document.getElementById('edit-task-priority').value;
-      t.status = document.getElementById('edit-task-status').value;
+      const nextStatus = document.getElementById('edit-task-status').value;
+      if (t.status !== nextStatus) taskCompletionUndo.delete(t);
+      t.status = nextStatus;
       t.subjectId = document.getElementById('edit-task-subject').value;
       t.description = document.getElementById('edit-task-desc').value.trim();
       t.subtasks = modalSubtasksDraft.map(s => ({ ...s }));
@@ -9441,176 +9532,147 @@
       ctx.closePath();
     }
 
-    function wrapCanvasTextLines(ctx, text, maxWidth, maxLines = 2) {
+    function wrapCanvasTextLines(ctx, text, maxWidth, maxLines) {
       const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-      if (!words.length) return [];
       const lines = [];
-      let cur = words[0];
-      for (let i = 1; i < words.length; i++) {
-        const test = cur + ' ' + words[i];
-        if (ctx.measureText(test).width <= maxWidth) {
-          cur = test;
-        } else {
-          lines.push(cur);
-          cur = words[i];
-          if (lines.length === maxLines - 1) {
-            for (let j = i + 1; j < words.length; j++) {
-              const nextTry = cur + ' ' + words[j];
-              if (ctx.measureText(nextTry + '…').width <= maxWidth) cur = nextTry;
-              else { cur += '…'; break; }
-            }
-            break;
-          }
+      while (words.length && lines.length < maxLines) {
+        let line = words.shift();
+        while (words.length && ctx.measureText(line + ' ' + words[0]).width <= maxWidth) {
+          line += ' ' + words.shift();
         }
+        const truncated = ctx.measureText(line).width > maxWidth || (words.length > 0 && lines.length === maxLines - 1);
+        if (truncated) {
+          while (line.length && ctx.measureText(line + '…').width > maxWidth) line = line.slice(0, -1);
+          line = line.trimEnd() + '…';
+        }
+        lines.push(line);
       }
-      if (lines.length < maxLines) lines.push(cur);
       return lines;
     }
 
-    function exportScheduleAsPng() {
-      const slots = sortScheduleSlots(state.schedule || []);
-      if (!slots.length) {
-        showToast('Cadastre ou puxe suas aulas do SUAP antes de gerar a imagem PNG.', 'info');
-        return;
+    function drawShareableSchedule(ctx, slots) {
+      const hasSaturday = slots.some(slot => Number(slot.day) === 6);
+      const days = SCHEDULE_DAYS.slice(0, hasSaturday ? 6 : 5).map(day => ({
+        label: day.label,
+        slots: slots.filter(slot => Number(slot.day) === day.id)
+      }));
+      const width = 1080;
+      const margin = 42;
+      const gap = 24;
+      const cardHeight = 98;
+      const head = 77;
+      const bodyHeight = day => Math.max(78, day.slots.length * cardHeight);
+      const panels = [];
+      let top = 230;
+      for (let index = 0; index < days.length; index += 2) {
+        const pair = days.slice(index, index + 2);
+        const panelWidth = pair.length === 2 ? (width - margin * 2 - gap) / 2 : width - margin * 2;
+        const height = head + Math.max(...pair.map(bodyHeight)) + 8;
+        pair.forEach((day, column) => panels.push({ day, x: margin + column * (panelWidth + gap), y: top, width: panelWidth, height }));
+        top += height + gap;
       }
-      const isDark = state.theme !== 'light';
-      const hasSat = slots.some(s => Number(s.day) === 6);
-      const days = hasSat ? SCHEDULE_DAYS : SCHEDULE_DAYS.slice(0, 5);
-      const colW = hasSat ? 245 : 292;
-      const gap = 16;
-      const padX = 36;
-      const headerH = 98;
-      const colHeaderH = 44;
-      const cardH = 82;
-      const cardGap = 10;
-
-      const maxSlotsInDay = Math.max(1, ...days.map(d => slots.filter(s => Number(s.day) === d.id).length));
-      const colBodyH = Math.max(180, maxSlotsInDay * cardH + Math.max(0, maxSlotsInDay - 1) * cardGap + 24);
-      const width = padX * 2 + days.length * colW + (days.length - 1) * gap;
-      const height = headerH + colHeaderH + colBodyH + 46;
-
-      const scale = 2;
-      const canvas = document.createElement('canvas');
-      canvas.width = width * scale;
-      canvas.height = height * scale;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+      const height = top + 40;
+      const scale = Math.min(1.5, 4096 / Math.max(width, height), Math.sqrt(12_000_000 / (width * height)));
+      ctx.canvas.width = Math.ceil(width * scale);
+      ctx.canvas.height = Math.ceil(height * scale);
       ctx.scale(scale, scale);
 
-      const bgMain = isDark ? '#0a0d12' : '#f8fafc';
-      const bgCol = isDark ? '#11161f' : '#ffffff';
-      const bgCard = isDark ? '#171e2b' : '#f1f5f9';
-      const borderCol = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.10)';
-      const txtMain = isDark ? '#f1f5f9' : '#0f172a';
-      const txtMuted = isDark ? '#94a3b8' : '#64748b';
-      const accentHex = {
-        teal: '#14b8a6',
-        sky: '#0ea5e9',
-        emerald: '#10b981',
-        amber: '#f59e0b',
-        violet: '#8b5cf6',
-        rose: '#f43f5e'
-      };
-
-      ctx.fillStyle = bgMain;
-      ctx.fillRect(0, 0, width, height);
-
-      const studentName = String(state.studentProfile?.nomeUsual || '').trim();
-      const courseName = String(state.studentProfile?.curso || '').trim();
-      ctx.fillStyle = txtMain;
-      ctx.font = '700 22px Inter, system-ui, sans-serif';
-      ctx.fillText('Grade Horária Semanal', padX, 42);
-
-      ctx.fillStyle = txtMuted;
-      ctx.font = '500 13px Inter, system-ui, sans-serif';
-      const subParts = [studentName, courseName, `${slots.length} aula(s)/semana`, 'Radar do Estudante'].filter(Boolean);
-      ctx.fillText(subParts.join(' · ').slice(0, 120), padX, 66);
-
-      days.forEach((d, idx) => {
-        const x = padX + idx * (colW + gap);
-        const y = headerH;
-        const totalColH = colHeaderH + colBodyH;
-        const daySlots = slots.filter(s => Number(s.day) === d.id);
-
-        drawRoundedRectPath(ctx, x, y, colW, totalColH, 16);
-        ctx.fillStyle = bgCol;
+      const font = 'system-ui, sans-serif';
+      const ink = '#142639';
+      const muted = '#4f6679';
+      const dayAccents = { teal: '#008273', sky: '#096bac', emerald: '#15784e', amber: '#a95e0d', violet: '#7352aa', rose: '#b92d60' };
+      const rounded = (x, y, w, h, radius, fill) => {
+        drawRoundedRectPath(ctx, x, y, w, h, radius);
+        ctx.fillStyle = fill;
         ctx.fill();
-        ctx.strokeStyle = borderCol;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      };
+      const label = (value, x, y, size, weight, color) => {
+        ctx.fillStyle = color;
+        ctx.font = weight + ' ' + size + 'px ' + font;
+        ctx.fillText(value, x, y);
+      };
+      const rule = (x, y, w) => {
+        ctx.fillStyle = '#e5edf0';
+        ctx.fillRect(x, y, w, 2);
+      };
+      ctx.fillStyle = '#eff5f5';
+      ctx.fillRect(0, 0, width, height);
+      const masthead = ctx.createLinearGradient(margin, 0, width - margin, 200);
+      masthead.addColorStop(0, '#103148');
+      masthead.addColorStop(1, '#12685e');
+      rounded(margin, 34, width - margin * 2, 170, 24, masthead);
+      label('RADAR DO ESTUDANTE', margin + 30, 76, 21, 700, '#b7efe1');
+      label('Horário semanal', margin + 30, 137, 52, 760, '#ffffff');
+      const activeDays = days.filter(day => day.slots.length).length;
+      label(slots.length + (slots.length === 1 ? ' aula' : ' aulas') + ' · ' + activeDays + (activeDays === 1 ? ' dia de aula' : ' dias de aula'),
+        margin + 32, 175, 24, 500, '#e1f5f0');
 
-        ctx.fillStyle = txtMain;
-        ctx.font = '700 14px Inter, system-ui, sans-serif';
-        ctx.fillText(d.label, x + 16, y + 27);
+      for (const panel of panels) {
+        const { day, x, y, width: w, height: h } = panel;
+        rounded(x, y, w, h, 22, '#ffffff');
+        label(day.label, x + 22, y + 45, 30, 750, ink);
+        rule(x + 18, y + head - 8, w - 36);
+        if (!day.slots.length) label('Sem aulas', x + 22, y + head + 34, 23, 550, muted);
 
-        ctx.fillStyle = txtMuted;
-        ctx.font = '600 11px JetBrains Mono, monospace';
-        const cntTxt = `${daySlots.length}`;
-        ctx.fillText(cntTxt, x + colW - 18 - ctx.measureText(cntTxt).width, y + 27);
-
-        ctx.strokeStyle = borderCol;
-        ctx.beginPath();
-        ctx.moveTo(x + 12, y + colHeaderH);
-        ctx.lineTo(x + colW - 12, y + colHeaderH);
-        ctx.stroke();
-
-        if (!daySlots.length) {
-          ctx.fillStyle = txtMuted;
-          ctx.font = '500 12px Inter, system-ui, sans-serif';
-          ctx.fillText('Livre', x + 16, y + colHeaderH + 30);
-          return;
-        }
-
-        daySlots.forEach((sl, sIdx) => {
-          const cx = x + 12;
-          const cy = y + colHeaderH + 12 + sIdx * (cardH + cardGap);
-          const cw = colW - 24;
-          const barColor = accentHex[sl.color] || accentHex.teal;
-
-          drawRoundedRectPath(ctx, cx, cy, cw, cardH, 11);
-          ctx.fillStyle = bgCard;
-          ctx.fill();
-
-          drawRoundedRectPath(ctx, cx, cy, 4, cardH, 2);
-          ctx.fillStyle = barColor;
-          ctx.fill();
-
-          ctx.fillStyle = barColor;
-          ctx.font = '600 11px JetBrains Mono, monospace';
-          ctx.fillText(`${sl.start} – ${sl.end}`, cx + 13, cy + 19);
-
-          ctx.fillStyle = txtMain;
-          ctx.font = '600 12.5px Inter, system-ui, sans-serif';
-          const titleLines = wrapCanvasTextLines(ctx, sl.subject, cw - 22, 2);
-          titleLines.forEach((ln, lIdx) => {
-            ctx.fillText(ln, cx + 13, cy + 38 + lIdx * 15);
-          });
-
-          const metaTxt = [sl.room, sl.teacher].filter(Boolean).join(' · ');
-          if (metaTxt) {
-            ctx.fillStyle = txtMuted;
-            ctx.font = '500 10.5px Inter, system-ui, sans-serif';
-            const metaLine = wrapCanvasTextLines(ctx, metaTxt, cw - 22, 1)[0] || '';
-            ctx.fillText(metaLine, cx + 13, cy + cardH - 9);
+        day.slots.forEach((slot, index) => {
+          const rowY = y + head + index * cardHeight;
+          const accent = dayAccents[slot.color] || dayAccents.teal;
+          rounded(x + 19, rowY + 10, 5, cardHeight - 21, 3, accent);
+          label(slot.start + ' – ' + slot.end, x + 34, rowY + 24, 21, 700, accent);
+          const room = String(slot.room || '').trim();
+          if (room) {
+            ctx.font = '600 19px ' + font;
+            const fitted = wrapCanvasTextLines(ctx, room, w - 230, 1)[0] || '';
+            label(fitted, x + w - 20 - ctx.measureText(fitted).width, rowY + 24, 19, 600, muted);
           }
+          ctx.font = '700 26px ' + font;
+          wrapCanvasTextLines(ctx, slot.subject, w - 58, 2).forEach((line, lineIndex) =>
+            label(line, x + 34, rowY + 57 + lineIndex * 28, 26, 700, ink));
+          if (index < day.slots.length - 1) rule(x + 34, rowY + cardHeight - 3, w - 54);
         });
-      });
+      }
 
+      label('Horários no formato de 24 horas', margin, height - 24, 19, 550, muted);
+    }
+
+    function exportScheduleAsPng() {
+      const slots = sortScheduleSlots(state.schedule || []).filter(slot => Number(slot.day) >= 1 && Number(slot.day) <= 6);
+      if (!slots.length) {
+        showToast('Cadastre ou importe suas aulas para gerar a imagem.', 'info');
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        showToast('Este navegador não conseguiu preparar a imagem.', 'error');
+        return;
+      }
+      drawShareableSchedule(ctx, slots);
       canvas.toBlob(blob => {
         if (!blob) {
           showToast('Não foi possível gerar a imagem PNG.', 'error');
           return;
         }
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `grade-horaria-radar-${toLocalISO(new Date())}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        const filename = 'grade-horaria-radar-' + toLocalISO(new Date()) + '.png';
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        const file = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;
+        const shareData = file ? { files: [file], title: 'Horário semanal' } : null;
+        const canShare = !!shareData && typeof navigator.share === 'function' && navigator.canShare?.(shareData);
         hapticTap(12);
-        showToast('Imagem PNG da grade horária baixada!', 'success');
+        showToast('Imagem da grade pronta.', 'success', canShare ? {
+          actionLabel: 'Compartilhar',
+          duration: 10000,
+          onAction: () => navigator.share(shareData).catch(error => {
+            if (error.name !== 'AbortError') showToast('Use o PNG baixado para compartilhar.', 'info');
+          })
+        } : {});
       }, 'image/png');
     }
 
@@ -10629,6 +10691,7 @@
             if (v.hasRecKey) anyRecKey = true;
             stages[i] = {
               nota: v.nota ?? 0,
+              suapGradePosted: v.nota !== null,
               rec: v.rec ?? 0,
               faltas: parseNumOrNull(v.faltas),
               items: v.items.length ? v.items : (inlineStages[i] || [])
@@ -12184,7 +12247,10 @@
           (active ? 'bg-teal-500/10 text-teal-600 dark:text-teal-400 font-semibold' : 'text-muted hover:text-[var(--text-main)] hover:bg-slate-500/10');
       });
 
-      if (activeToolPanel === 'today') bodyEl.innerHTML = renderToolTodayHTML();
+      if (activeToolPanel === 'today') {
+        bodyEl.innerHTML = renderToolTodayHTML();
+        attachSwipeToComplete(bodyEl);
+      }
       else if (activeToolPanel === 'notes') bodyEl.innerHTML = renderToolNotesHTML();
       else if (activeToolPanel === 'card') bodyEl.innerHTML = renderToolCardHTML();
       else if (activeToolPanel === 'analytics') bodyEl.innerHTML = renderToolAnalyticsHTML();
@@ -12237,7 +12303,7 @@
             const dueTone = diff < 0 ? 'text-rose-600 dark:text-rose-400' : (diff === 0 ? 'text-amber-600 dark:text-amber-400' : 'text-teal-600 dark:text-teal-400');
             const srcLabel = t.source === 'moodle' ? 'Moodle' : (t.category || 'Prazo');
             return `
-              <div class="py-2.5 flex items-center justify-between gap-3">
+              <div class="swipe-task-row py-2.5 flex items-center justify-between gap-3" data-swipe-task-id="${escapeHTML(t.id)}">
                 <div class="min-w-0">
                   <p class="text-xs font-extrabold truncate">${escapeHTML(t.title)}</p>
                   <p class="text-[11px] text-muted mt-0.5">
@@ -12393,12 +12459,7 @@
     }
 
     function completeTodayTask(taskId) {
-      const t = (state.tasks || []).find(x => x.id === taskId);
-      if (!t) return;
-      t.status = 'done';
-      saveState();
-      renderAll();
-      showToast(`"${t.title}" marcada como concluída!`, 'success');
+      completeTaskWithUndo(taskId);
     }
 
     /* ----- ARQUIVOS OFFLINE NO APP (INDEXEDDB) ----- */
@@ -12956,11 +13017,7 @@
       return `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="text-xs text-muted">Consulte ou copie sua matrícula rapidamente mesmo offline.</p>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openAcademicWrappedModal()"
-              class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-teal-600/15 hover:bg-teal-600/25 text-teal-600 dark:text-teal-300 border border-teal-500/30 transition whitespace-nowrap">
-              ✨ Retrospectiva ${new Date().getFullYear()}
-            </button>
+          <div class="flex items-center gap-2">
             <button type="button" onclick="syncStudentProfileFromSuap({ manual: true })"
               class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition whitespace-nowrap">
               ${hasSuap ? 'Atualizar do SUAP' : 'Puxar do SUAP'}
@@ -13071,22 +13128,8 @@
 
     /* ----- FERRAMENTA 4: GRÁFICOS DE EVOLUÇÃO DE NOTAS (SVG PURO) ----- */
     function renderToolAnalyticsHTML() {
-      const wrappedYear = new Date().getFullYear();
-      const wrappedCtaBar = `
-        <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-[#0e3f44] via-[#0b2333] to-[#0a1628] text-white border border-teal-400/25 flex flex-wrap items-center justify-between gap-3">
-          <div class="min-w-0">
-            <p class="text-[11px] font-semibold text-teal-300">✨ Retrospectiva do Ano Letivo ${wrappedYear}</p>
-            <p class="text-xs text-slate-200/90 mt-0.5">Veja seu resumo em 4 slides e baixe o pôster PNG (Stories) — 100% local.</p>
-          </div>
-          <button type="button" onclick="openAcademicWrappedModal()"
-            class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-teal-400 hover:bg-teal-300 text-slate-950 transition whitespace-nowrap shrink-0">
-            Abrir Retrospectiva
-          </button>
-        </div>`;
-
       if (!state.subjects.length) {
         return `
-          ${wrappedCtaBar}
           <div class="p-8 rounded-2xl surface-subtle text-center space-y-3">
             <h4 class="text-sm font-extrabold">Nenhuma disciplina no boletim ainda</h4>
             <p class="text-xs text-muted max-w-md mx-auto">Conecte seu login do SUAP ou importe o PDF do boletim para visualizar a evolução das suas notas etapa por etapa.</p>
@@ -13203,7 +13246,6 @@
       }).join('');
 
       return `
-        ${wrappedCtaBar}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="p-3.5 rounded-2xl surface-subtle">
             <p class="text-[11px] text-muted">${iraInfo.isWeighted ? 'IRA Ponderado (CH)' : 'Média Acumulada'}</p>
@@ -13254,672 +13296,6 @@
           </div>
           <div class="space-y-3">${subjectBarsHtml}</div>
         </div>`;
-    }
-
-    /* ----- RETROSPECTIVA DO ANO LETIVO (WRAPPED 100% LOCAL + PNG STORIES) ----- */
-    let wrappedSlideIndex = 0;
-    let wrappedHideExactGrades = false;
-
-    function renderOverviewWrappedBanner() {
-      const el = document.getElementById('overview-wrapped-banner');
-      if (!el) return;
-      const now = new Date();
-      const month = now.getMonth(); // 10 = Nov, 11 = Dez
-      const year = now.getFullYear();
-      const isSeason = month >= 10;
-      const dismissed = SafeStorage.get(`radar_wrapped_dismissed_${year}`) === '1';
-      if (!isSeason || dismissed || !state.subjects.length) {
-        el.classList.add('hidden');
-        el.innerHTML = '';
-        return;
-      }
-      el.classList.remove('hidden');
-      el.innerHTML = `
-        <div class="rounded-2xl px-4 py-3 bg-gradient-to-r from-[#0e3f44] via-[#0b2333] to-[#0a1628] text-white border border-teal-400/25 flex items-center justify-between gap-3">
-          <button type="button" onclick="openAcademicWrappedModal()" class="flex items-center gap-3 min-w-0 text-left flex-1">
-            <span class="w-8 h-8 rounded-xl bg-teal-400/20 border border-teal-300/30 flex items-center justify-center text-sm shrink-0">✨</span>
-            <div class="min-w-0">
-              <p class="text-xs font-extrabold tracking-tight truncate">Sua Retrospectiva ${year} está pronta</p>
-              <p class="text-[11px] text-teal-200/80 truncate">Veja seus destaques do ano e baixe o cartão PNG para Stories.</p>
-            </div>
-          </button>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openAcademicWrappedModal()"
-              class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-teal-400 hover:bg-teal-300 text-slate-950 transition whitespace-nowrap">
-              Ver agora
-            </button>
-            <button type="button" onclick="dismissWrappedBanner()" aria-label="Dispensar aviso da Retrospectiva"
-              class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 text-xs flex items-center justify-center transition">✕</button>
-          </div>
-        </div>`;
-    }
-
-    function dismissWrappedBanner() {
-      const year = new Date().getFullYear();
-      SafeStorage.set(`radar_wrapped_dismissed_${year}`, '1');
-      renderOverviewWrappedBanner();
-    }
-
-    function collectAnnualPomodoroCycles(year) {
-      let cycles = 0;
-      const prefix = `radar_pomodoro_cycles_${year}-`;
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          for (let i = 0; i < window.localStorage.length; i++) {
-            const key = window.localStorage.key(i);
-            if (key && key.startsWith(prefix)) {
-              const v = parseInt(window.localStorage.getItem(key) || '0', 10);
-              if (Number.isFinite(v) && v > 0) cycles += v;
-            }
-          }
-        }
-      } catch (e) {}
-      if (!cycles && typeof studyPomodoroCyclesToday === 'number' && studyPomodoroCyclesToday > 0) {
-        cycles = studyPomodoroCyclesToday;
-      }
-      return { cycles, minutes: cycles * 25 };
-    }
-
-    function computeAcademicWrappedData() {
-      const year = new Date().getFullYear();
-      const profile = state.studentProfile || {};
-      const studentName = String(profile.nomeUsual || profile.nome || 'Estudante IFMG').trim() || 'Estudante IFMG';
-      const course = String(profile.curso || '').trim();
-      const campus = String(profile.campus || '').trim();
-
-      const subjects = Array.isArray(state.subjects) ? state.subjects : [];
-      const meta = Number(state.config?.meta) || 60;
-      const stagesCount = state.config?.stages === 4 ? 4 : 3;
-      const standings = subjects.map(s => ({ subj: s, standing: evaluateSubjectAcademicStanding(s) }));
-      const totalSubjects = subjects.length;
-      const approvedCount = standings.filter(x => x.standing.approved).length;
-      const approvalPct = totalSubjects ? Math.round((approvedCount / totalSubjects) * 100) : 0;
-
-      const iraInfo = computeWeightedIra(subjects);
-      const analytics = computeGradeEvolutionAnalytics(subjects, state.config);
-      const abs = getAbsenceMeta();
-
-      const bestSubject = analytics.bestSubject
-        ? { name: analytics.bestSubject.name, total: analytics.bestSubject.total }
-        : null;
-
-      // Maior virada: prioriza ganho positivo em recuperação ou maior salto entre etapas
-      let biggestComeback = null;
-      subjects.forEach(s => {
-        const list = Array.isArray(s.stages) ? s.stages.slice(0, stagesCount) : [];
-        list.forEach((st, idx) => {
-          const ev = evaluateTrimester(st);
-          if (ev.usedRec && ev.nota !== null && ev.rec !== null && ev.rec > ev.nota) {
-            const gain = Math.round((ev.rec - ev.nota) * 10) / 10;
-            if (!biggestComeback || gain > biggestComeback.gain) {
-              biggestComeback = {
-                name: s.name,
-                gain,
-                detail: `Recuperação na ${idx + 1}ª etapa (+${formatNumBR(gain)} pts)`
-              };
-            }
-          }
-        });
-      });
-      if (!biggestComeback && Array.isArray(analytics.rows)) {
-        analytics.rows.forEach(r => {
-          if (r.trend !== null && r.trend > 0) {
-            const gain = Math.round(r.trend * 10) / 10;
-            if (!biggestComeback || gain > biggestComeback.gain) {
-              biggestComeback = {
-                name: r.name,
-                gain,
-                detail: `Salto entre etapas (+${formatNumBR(gain)} pts)`
-              };
-            }
-          }
-        });
-      }
-
-      const tasks = Array.isArray(state.tasks) ? state.tasks : [];
-      const doneTasksCount = tasks.filter(t => t && t.status === 'done').length;
-      const totalTasksCount = tasks.length;
-
-      const pomo = collectAnnualPomodoroCycles(year);
-      const flashcards = Array.isArray(state.flashcards) ? state.flashcards : [];
-      const flashcardsCount = flashcards.length;
-      let flashcardsReviews = 0;
-      let flashcardsHits = 0;
-      flashcards.forEach(c => {
-        flashcardsReviews += Number(c?.reviews) || 0;
-        flashcardsHits += Number(c?.hits) || 0;
-      });
-      const flashcardsAccuracyPct = flashcardsReviews > 0
-        ? Math.round((flashcardsHits / flashcardsReviews) * 100)
-        : null;
-
-      const accSummary = computeEven3Summary(state.even3Certificates || [], state.even3HoursGoal || 60);
-      const topAccCatEntry = Object.entries(accSummary.byCategory || {})
-        .filter(([, h]) => Number(h) > 0)
-        .sort((a, b) => b[1] - a[1])[0] || null;
-      const topAccCategory = topAccCatEntry ? topAccCatEntry[0] : '';
-
-      const notesCount = state.subjectNotes && typeof state.subjectNotes === 'object'
-        ? Object.values(state.subjectNotes).filter(v => String(v || '').trim().length > 0).length
-        : 0;
-      const videosCount = (Array.isArray(state.savedVideos) ? state.savedVideos.length : 0) +
-        (Array.isArray(studyOfflineVideosMeta) ? studyOfflineVideosMeta.length : 0);
-
-      // Arquétipo personalizado
-      let archetype = {
-        badge: 'Estrategista do Radar',
-        title: 'Constância & Controle',
-        tagline: 'Organização local-first acompanhando cada passo do ano.'
-      };
-      if (totalSubjects > 0 && approvalPct >= 90 && iraInfo.value >= 80) {
-        archetype = {
-          badge: 'Destaque do Ano',
-          title: 'Ritmo de Alta Performance',
-          tagline: 'Boletim consistente e domínio sólido das disciplinas.'
-        };
-      } else if (biggestComeback && biggestComeback.gain >= 8) {
-        archetype = {
-          badge: 'Mestre da Virada',
-          title: 'Superação nas Etapas',
-          tagline: 'Soube reagir na hora certa e virar o jogo no boletim.'
-        };
-      } else if (abs.presencePct >= 95 && totalSubjects > 0) {
-        archetype = {
-          badge: 'Guardião da Frequência',
-          title: 'Presença Impecável',
-          tagline: 'Firme nas aulas e longe da zona de risco de faltas.'
-        };
-      } else if (pomo.cycles >= 8 || flashcardsReviews >= 20) {
-        archetype = {
-          badge: 'Maratonista de Foco',
-          title: 'Disciplina nos Estudos',
-          tagline: 'Sessões de foco e revisão ativa puxando o ritmo do ano.'
-        };
-      } else if (accSummary.totalHours >= 30) {
-        archetype = {
-          badge: 'Colecionador de ACC',
-          title: 'Além da Sala de Aula',
-          tagline: 'Horas complementares e eventos enriquecendo sua formação.'
-        };
-      }
-
-      return {
-        year,
-        meta,
-        studentName,
-        course,
-        campus,
-        totalSubjects,
-        approvedCount,
-        approvalPct,
-        iraInfo,
-        presencePct: abs.presencePct,
-        bestSubject,
-        biggestComeback,
-        doneTasksCount,
-        totalTasksCount,
-        pomodoroCycles: pomo.cycles,
-        pomodoroMinutes: pomo.minutes,
-        flashcardsCount,
-        flashcardsReviews,
-        flashcardsAccuracyPct,
-        accHours: accSummary.totalHours,
-        accGoal: accSummary.goalHours,
-        accPct: accSummary.pct,
-        accCount: accSummary.count,
-        topAccCategory,
-        notesCount,
-        videosCount,
-        archetype
-      };
-    }
-
-    function openAcademicWrappedModal() {
-      wrappedSlideIndex = 0;
-      wrappedHideExactGrades = Boolean(state.privacyMode);
-      const chk = document.getElementById('wrapped-hide-grades-chk');
-      if (chk) chk.checked = wrappedHideExactGrades;
-      renderAcademicWrappedModal();
-      openModal('modal-wrapped');
-    }
-
-    function setWrappedSlide(idx) {
-      wrappedSlideIndex = Math.max(0, Math.min(3, Number(idx) || 0));
-      renderAcademicWrappedModal();
-    }
-
-    function stepWrappedSlide(delta) {
-      setWrappedSlide(wrappedSlideIndex + (Number(delta) || 0));
-    }
-
-    function toggleWrappedHideGrades(checked) {
-      wrappedHideExactGrades = Boolean(checked);
-      renderAcademicWrappedModal();
-    }
-
-    function formatWrappedMinutes(mins) {
-      const m = Math.max(0, Math.round(Number(mins) || 0));
-      if (m < 60) return `${m} min`;
-      const h = Math.floor(m / 60);
-      const rem = m % 60;
-      return rem ? `${h}h ${rem}min` : `${h}h`;
-    }
-
-    function renderAcademicWrappedModal() {
-      const data = computeAcademicWrappedData();
-      const hide = wrappedHideExactGrades;
-      const slideMeta = [
-        { label: 'Visão do Ano', sub: `Resumo geral · ${data.year}` },
-        { label: 'Destaques', sub: 'Boletim e viradas de etapa' },
-        { label: 'Estudo & ACC', sub: 'Foco, entregas e certificados' },
-        { label: 'Pôster Final', sub: 'Pronto para Stories (1080×1920)' }
-      ];
-
-      const barsEl = document.getElementById('wrapped-progress-bars');
-      if (barsEl) {
-        barsEl.innerHTML = slideMeta.map((s, idx) => `
-          <button type="button" onclick="setWrappedSlide(${idx})" role="tab" aria-selected="${idx === wrappedSlideIndex ? 'true' : 'false'}"
-            title="${escapeHTML(s.label)}"
-            class="h-1.5 rounded-full transition-all ${idx <= wrappedSlideIndex ? 'bg-teal-400' : 'bg-white/20 hover:bg-white/35'}"></button>
-        `).join('');
-      }
-
-      const subEl = document.getElementById('wrapped-slide-subtitle');
-      if (subEl) subEl.textContent = `${slideMeta[wrappedSlideIndex].sub} · 100% local`;
-
-      const prevBtn = document.getElementById('wrapped-prev-btn');
-      const nextBtn = document.getElementById('wrapped-next-btn');
-      if (prevBtn) {
-        prevBtn.disabled = wrappedSlideIndex === 0;
-        prevBtn.classList.toggle('opacity-40', wrappedSlideIndex === 0);
-      }
-      if (nextBtn) {
-        nextBtn.disabled = wrappedSlideIndex === 3;
-        nextBtn.classList.toggle('opacity-40', wrappedSlideIndex === 3);
-      }
-
-      const iraDisplay = !data.totalSubjects
-        ? '—'
-        : (hide ? (data.iraInfo.value >= data.meta ? 'Na meta ✓' : 'Em progresso') : formatNumBR(data.iraInfo.value));
-      const bestScoreDisplay = data.bestSubject
-        ? (hide ? 'Destaque do ano ★' : `${formatNumBR(data.bestSubject.total)} pts`)
-        : 'Conecte o SUAP';
-      const comebackDetailDisplay = data.biggestComeback
-        ? (hide ? 'Evolução positiva confirmada ↑' : data.biggestComeback.detail)
-        : 'Continue registrando suas etapas';
-
-      let html = '';
-      if (wrappedSlideIndex === 0) {
-        html = `
-          <div class="space-y-4 py-2">
-            <div class="rounded-2xl p-4 bg-gradient-to-br from-teal-500/20 via-sky-500/10 to-transparent border border-teal-400/25 space-y-2">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-teal-400/20 text-teal-200 border border-teal-300/30">
-                ★ ${escapeHTML(data.archetype.badge)}
-              </span>
-              <h4 class="font-display text-2xl font-extrabold tracking-tight leading-tight">${escapeHTML(data.studentName)}</h4>
-              ${data.course || data.campus ? `<p class="text-xs text-slate-200/85">${escapeHTML([data.course, data.campus].filter(Boolean).join(' · '))}</p>` : ''}
-              <p class="text-xs text-teal-100/80 pt-1">${escapeHTML(data.archetype.tagline)}</p>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2.5">
-              <div class="rounded-2xl p-3 bg-white/[0.06] border border-white/10">
-                <p class="text-[10px] text-teal-200/75 uppercase tracking-wider">Aprovação</p>
-                <p class="text-xl font-mono font-extrabold tabular-nums mt-1">${data.totalSubjects ? `${data.approvedCount}/${data.totalSubjects}` : '—'}</p>
-                <p class="text-[11px] text-slate-300/80 mt-0.5">${data.totalSubjects ? `${data.approvalPct}% na meta` : 'Sem notas'}</p>
-              </div>
-              <div class="rounded-2xl p-3 bg-white/[0.06] border border-white/10">
-                <p class="text-[10px] text-teal-200/75 uppercase tracking-wider">${data.iraInfo.isWeighted ? 'IRA (CH)' : 'Média'}</p>
-                <p class="text-xl font-mono font-extrabold tabular-nums mt-1 ${hide ? 'text-base' : ''}">${escapeHTML(iraDisplay)}</p>
-                <p class="text-[11px] text-slate-300/80 mt-0.5">Meta ${formatCompactBR(data.meta)} pts</p>
-              </div>
-              <div class="rounded-2xl p-3 bg-white/[0.06] border border-white/10">
-                <p class="text-[10px] text-teal-200/75 uppercase tracking-wider">Frequência</p>
-                <p class="text-xl font-mono font-extrabold tabular-nums mt-1 text-emerald-300">${formatCompactBR(data.presencePct)}%</p>
-                <p class="text-[11px] text-slate-300/80 mt-0.5">Presença geral</p>
-              </div>
-            </div>
-          </div>`;
-      } else if (wrappedSlideIndex === 1) {
-        html = `
-          <div class="space-y-3.5 py-2">
-            <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-500/20 to-teal-500/5 border border-emerald-400/25 space-y-1.5">
-              <p class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider">🏆 Matéria Destaque</p>
-              <h4 class="font-display text-lg font-extrabold leading-snug">${escapeHTML(data.bestSubject ? data.bestSubject.name : 'Sem disciplinas no boletim')}</h4>
-              <p class="text-sm font-mono font-bold text-emerald-200">${escapeHTML(bestScoreDisplay)}</p>
-            </div>
-
-            <div class="rounded-2xl p-4 bg-gradient-to-br from-sky-500/20 to-indigo-500/5 border border-sky-400/25 space-y-1.5">
-              <p class="text-[11px] font-bold text-sky-300 uppercase tracking-wider">📈 Maior Virada / Evolução</p>
-              <h4 class="font-display text-lg font-extrabold leading-snug">${escapeHTML(data.biggestComeback ? data.biggestComeback.name : 'Ritmo constante')}</h4>
-              <p class="text-xs text-sky-100/85">${escapeHTML(comebackDetailDisplay)}</p>
-            </div>
-
-            <div class="rounded-2xl p-3.5 bg-white/[0.05] border border-white/10 flex items-center justify-between gap-3">
-              <div>
-                <p class="text-[11px] text-slate-300/80">Total de disciplinas acompanhadas</p>
-                <p class="text-sm font-bold mt-0.5">${data.totalSubjects} matéria(s) no Radar</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-xl text-xs font-mono font-extrabold bg-teal-500/20 text-teal-200">${data.approvalPct}%</span>
-            </div>
-          </div>`;
-      } else if (wrappedSlideIndex === 2) {
-        html = `
-          <div class="space-y-3 py-2">
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="rounded-2xl p-3.5 bg-white/[0.06] border border-white/10">
-                <p class="text-[11px] text-teal-200/80">✅ Entregas Concluídas</p>
-                <p class="text-2xl font-mono font-extrabold tabular-nums mt-1">${data.doneTasksCount}</p>
-                <p class="text-[11px] text-slate-300/75 mt-0.5">de ${data.totalTasksCount} registradas</p>
-              </div>
-              <div class="rounded-2xl p-3.5 bg-white/[0.06] border border-white/10">
-                <p class="text-[11px] text-teal-200/80">⏱️ Foco Pomodoro</p>
-                <p class="text-2xl font-mono font-extrabold tabular-nums mt-1">${escapeHTML(formatWrappedMinutes(data.pomodoroMinutes))}</p>
-                <p class="text-[11px] text-slate-300/75 mt-0.5">${data.pomodoroCycles} ciclo(s) em ${data.year}</p>
-              </div>
-              <div class="rounded-2xl p-3.5 bg-white/[0.06] border border-white/10">
-                <p class="text-[11px] text-teal-200/80">🧠 Flashcards</p>
-                <p class="text-2xl font-mono font-extrabold tabular-nums mt-1">${data.flashcardsReviews}</p>
-                <p class="text-[11px] text-slate-300/75 mt-0.5">${data.flashcardsAccuracyPct !== null ? `${data.flashcardsAccuracyPct}% de acerto` : `${data.flashcardsCount} card(s) criados`}</p>
-              </div>
-              <div class="rounded-2xl p-3.5 bg-white/[0.06] border border-white/10">
-                <p class="text-[11px] text-teal-200/80">🎓 Horas ACC</p>
-                <p class="text-2xl font-mono font-extrabold tabular-nums mt-1">${formatCompactBR(data.accHours)}h</p>
-                <p class="text-[11px] text-slate-300/75 mt-0.5 truncate">${escapeHTML(data.topAccCategory || `Meta ${formatCompactBR(data.accGoal)}h (${data.accPct}%)`)}</p>
-              </div>
-            </div>
-
-            <div class="rounded-2xl p-3.5 bg-white/[0.05] border border-white/10 flex items-center justify-between text-xs">
-              <span class="text-slate-200/90">📓 Caderno & Vídeos salvos</span>
-              <span class="font-mono font-bold text-teal-300">${data.notesCount} caderno(s) · ${data.videosCount} vídeo(s)</span>
-            </div>
-          </div>`;
-      } else {
-        html = `
-          <div class="space-y-3 py-1">
-            <div class="rounded-2xl p-4 bg-gradient-to-br from-[#0f454a] via-[#0c2336] to-[#08101d] border border-teal-400/35 shadow-xl space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-extrabold uppercase tracking-widest text-teal-300">Radar do Estudante · ${data.year}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-400/20 text-teal-200">${escapeHTML(data.archetype.badge)}</span>
-              </div>
-              <div>
-                <h4 class="font-display text-lg font-extrabold leading-tight truncate">${escapeHTML(data.studentName)}</h4>
-                ${data.course || data.campus ? `<p class="text-[11px] text-slate-200/80 truncate">${escapeHTML([data.course, data.campus].filter(Boolean).join(' · '))}</p>` : ''}
-              </div>
-              <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="rounded-xl p-2 bg-black/25 border border-white/10">
-                  <p class="text-[10px] text-teal-200/75">Aprovação</p>
-                  <p class="text-sm font-mono font-extrabold mt-0.5">${data.totalSubjects ? `${data.approvedCount}/${data.totalSubjects}` : '—'}</p>
-                </div>
-                <div class="rounded-xl p-2 bg-black/25 border border-white/10">
-                  <p class="text-[10px] text-teal-200/75">${data.iraInfo.isWeighted ? 'IRA' : 'Média'}</p>
-                  <p class="text-sm font-mono font-extrabold mt-0.5">${escapeHTML(iraDisplay)}</p>
-                </div>
-                <div class="rounded-xl p-2 bg-black/25 border border-white/10">
-                  <p class="text-[10px] text-teal-200/75">Frequência</p>
-                  <p class="text-sm font-mono font-extrabold text-emerald-300 mt-0.5">${formatCompactBR(data.presencePct)}%</p>
-                </div>
-              </div>
-              <div class="rounded-xl p-2.5 bg-black/25 border border-white/10 text-[11px] space-y-1">
-                <p class="truncate"><span class="text-teal-300 font-bold">🏆 Destaque:</span> ${escapeHTML(data.bestSubject ? `${data.bestSubject.name} (${bestScoreDisplay})` : 'Sem notas')}</p>
-                <p class="truncate"><span class="text-sky-300 font-bold">✅ Ritmo:</span> ${data.doneTasksCount} entregas · ${formatCompactBR(data.accHours)}h ACC · ${escapeHTML(formatWrappedMinutes(data.pomodoroMinutes))} foco</p>
-              </div>
-              <p class="text-[10px] text-slate-400 text-center">Matrícula e e-mail nunca são exibidos no cartão.</p>
-            </div>
-          </div>`;
-      }
-
-      const stageEl = document.getElementById('wrapped-slide-stage');
-      if (stageEl) stageEl.innerHTML = html;
-    }
-
-    function buildWrappedPosterCanvas(data, hideExact) {
-      const W = 1080;
-      const H = 1920;
-      const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-
-      // Fundo gradiente escuro premium
-      const bg = ctx.createLinearGradient(0, 0, W, H);
-      bg.addColorStop(0, '#07272c');
-      bg.addColorStop(0.48, '#09182a');
-      bg.addColorStop(1, '#050a14');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Brilho radial decorativo + arcos de radar
-      const glow = ctx.createRadialGradient(W * 0.85, 220, 40, W * 0.85, 220, 560);
-      glow.addColorStop(0, 'rgba(20, 184, 166, 0.28)');
-      glow.addColorStop(1, 'rgba(20, 184, 166, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, 900);
-
-      ctx.save();
-      ctx.strokeStyle = 'rgba(45, 212, 191, 0.14)';
-      ctx.lineWidth = 3;
-      [140, 240, 340, 440].forEach(r => {
-        ctx.beginPath();
-        ctx.arc(W - 140, 210, r, 0, Math.PI * 2);
-        ctx.stroke();
-      });
-      ctx.restore();
-
-      const padX = 76;
-      const cardW = W - padX * 2;
-
-      // Cabeçalho da marca
-      ctx.fillStyle = '#5eead4';
-      ctx.font = '700 28px "Inter", system-ui, sans-serif';
-      ctx.fillText(`RETROSPECTIVA DO ANO LETIVO · ${data.year}`, padX, 130);
-
-      // Pill do Arquétipo
-      const pillText = `★  ${data.archetype.badge.toUpperCase()}`;
-      ctx.font = '800 26px "Inter", system-ui, sans-serif';
-      const pillW = Math.min(cardW, ctx.measureText(pillText).width + 56);
-      drawRoundedRectPath(ctx, padX, 165, pillW, 56, 28);
-      ctx.fillStyle = 'rgba(20, 184, 166, 0.22)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(94, 234, 212, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = '#ccfbf1';
-      ctx.fillText(pillText, padX + 28, 202);
-
-      // Nome do estudante + Curso / Campus
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 66px "Space Grotesk", "Inter", system-ui, sans-serif';
-      const nameLines = wrapCanvasTextLines(ctx, data.studentName, cardW, 2);
-      let cursorY = 305;
-      nameLines.forEach(line => {
-        ctx.fillText(line, padX, cursorY);
-        cursorY += 76;
-      });
-
-      const subInfo = [data.course, data.campus].filter(Boolean).join(' · ') || data.archetype.tagline;
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.82)';
-      ctx.font = '500 30px "Inter", system-ui, sans-serif';
-      const subLines = wrapCanvasTextLines(ctx, subInfo, cardW, 2);
-      subLines.forEach(line => {
-        ctx.fillText(line, padX, cursorY);
-        cursorY += 42;
-      });
-
-      // Grid 2x3 de métricas principais
-      const iraDisplay = !data.totalSubjects
-        ? '—'
-        : (hideExact ? (data.iraInfo.value >= data.meta ? 'Na meta ✓' : 'Em progresso') : formatNumBR(data.iraInfo.value));
-      const tiles = [
-        {
-          label: 'APROVAÇÃO',
-          value: data.totalSubjects ? `${data.approvedCount}/${data.totalSubjects}` : '—',
-          sub: data.totalSubjects ? `${data.approvalPct}% das disciplinas` : 'Sem notas ainda',
-          accent: '#2dd4bf'
-        },
-        {
-          label: data.iraInfo.isWeighted ? 'IRA PONDERADO' : 'MÉDIA ACUMULADA',
-          value: iraDisplay,
-          sub: `Meta institucional: ${formatCompactBR(data.meta)} pts`,
-          accent: '#38bdf8'
-        },
-        {
-          label: 'FREQUÊNCIA GLOBAL',
-          value: `${formatCompactBR(data.presencePct)}%`,
-          sub: 'Presença acumulada',
-          accent: '#34d399'
-        },
-        {
-          label: 'ENTREGAS CONCLUÍDAS',
-          value: `${data.doneTasksCount}`,
-          sub: `de ${data.totalTasksCount} atividades`,
-          accent: '#a78bfa'
-        },
-        {
-          label: 'FOCO POMODORO',
-          value: formatWrappedMinutes(data.pomodoroMinutes),
-          sub: `${data.pomodoroCycles} ciclo(s) em ${data.year}`,
-          accent: '#fbbf24'
-        },
-        {
-          label: 'HORAS ACC (EVEN3)',
-          value: `${formatCompactBR(data.accHours)}h`,
-          sub: data.topAccCategory || `Meta ${formatCompactBR(data.accGoal)}h (${data.accPct}%)`,
-          accent: '#fb7185'
-        }
-      ];
-
-      const gridTop = Math.max(520, cursorY + 34);
-      const colGap = 28;
-      const rowGap = 28;
-      const tileW = (cardW - colGap) / 2;
-      const tileH = 220;
-
-      tiles.forEach((tile, idx) => {
-        const col = idx % 2;
-        const row = Math.floor(idx / 2);
-        const x = padX + col * (tileW + colGap);
-        const y = gridTop + row * (tileH + rowGap);
-
-        drawRoundedRectPath(ctx, x, y, tileW, tileH, 30);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.fillStyle = tile.accent;
-        ctx.font = '700 22px "Inter", system-ui, sans-serif';
-        ctx.fillText(tile.label, x + 32, y + 54);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '800 54px "JetBrains Mono", "Inter", monospace';
-        const valText = tile.value.length > 12 ? tile.value.slice(0, 12) : tile.value;
-        ctx.fillText(valText, x + 32, y + 132);
-
-        ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
-        ctx.font = '500 24px "Inter", system-ui, sans-serif';
-        const tileSub = wrapCanvasTextLines(ctx, tile.sub, tileW - 64, 1)[0] || '';
-        ctx.fillText(tileSub, x + 32, y + 182);
-      });
-
-      // Card de Destaques do Boletim (Matéria Destaque + Maior Virada)
-      const hlTop = gridTop + 3 * (tileH + rowGap) + 12;
-      const hlH = 310;
-      drawRoundedRectPath(ctx, padX, hlTop, cardW, hlH, 34);
-      const hlGrad = ctx.createLinearGradient(padX, hlTop, padX + cardW, hlTop + hlH);
-      hlGrad.addColorStop(0, 'rgba(20, 184, 166, 0.22)');
-      hlGrad.addColorStop(1, 'rgba(14, 165, 233, 0.10)');
-      ctx.fillStyle = hlGrad;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(94, 234, 212, 0.35)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#5eead4';
-      ctx.font = '700 24px "Inter", system-ui, sans-serif';
-      ctx.fillText('🏆  MATÉRIA DESTAQUE', padX + 40, hlTop + 56);
-
-      const bestName = data.bestSubject ? data.bestSubject.name : 'Sem disciplinas no boletim';
-      const bestVal = data.bestSubject
-        ? (hideExact ? 'Destaque do ano ★' : `${formatNumBR(data.bestSubject.total)} pts`)
-        : '';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 36px "Space Grotesk", "Inter", sans-serif';
-      ctx.fillText(wrapCanvasTextLines(ctx, bestName, cardW - 80, 1)[0] || '', padX + 40, hlTop + 108);
-      if (bestVal) {
-        ctx.fillStyle = '#99f6e4';
-        ctx.font = '700 26px "JetBrains Mono", monospace';
-        ctx.fillText(bestVal, padX + 40, hlTop + 148);
-      }
-
-      // Divisor
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.beginPath();
-      ctx.moveTo(padX + 40, hlTop + 174);
-      ctx.lineTo(padX + cardW - 40, hlTop + 174);
-      ctx.stroke();
-
-      ctx.fillStyle = '#7dd3fc';
-      ctx.font = '700 24px "Inter", system-ui, sans-serif';
-      ctx.fillText('📈  MAIOR VIRADA / EVOLUÇÃO', padX + 40, hlTop + 218);
-
-      const comebackTitle = data.biggestComeback ? data.biggestComeback.name : 'Ritmo constante no ano';
-      const comebackSub = data.biggestComeback
-        ? (hideExact ? 'Evolução positiva confirmada ↑' : data.biggestComeback.detail)
-        : `${data.flashcardsReviews} revisões em flashcards · ${data.notesCount} cadernos`;
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 30px "Inter", system-ui, sans-serif';
-      ctx.fillText(wrapCanvasTextLines(ctx, comebackTitle, cardW - 80, 1)[0] || '', padX + 40, hlTop + 260);
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
-      ctx.font = '500 23px "Inter", system-ui, sans-serif';
-      ctx.fillText(wrapCanvasTextLines(ctx, comebackSub, cardW - 80, 1)[0] || '', padX + 40, hlTop + 294);
-
-      // Rodapé institucional discreto
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
-      ctx.font = '600 24px "Inter", system-ui, sans-serif';
-      ctx.fillText('Radar do Estudante (Não Oficial)', padX, H - 104);
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
-      ctx.font = '500 22px "Inter", system-ui, sans-serif';
-      ctx.fillText('Gerado 100% localmente no aparelho · Privacidade LGPD', padX, H - 66);
-
-      return canvas;
-    }
-
-    function exportWrappedCardAsPng() {
-      const data = computeAcademicWrappedData();
-      const canvas = buildWrappedPosterCanvas(data, wrappedHideExactGrades);
-      const url = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `retrospectiva-radar-${data.year}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      showToast(`Retrospectiva ${data.year} salva em PNG (Stories)!`, 'success');
-    }
-
-    async function shareWrappedCard() {
-      const data = computeAcademicWrappedData();
-      const canvas = buildWrappedPosterCanvas(data, wrappedHideExactGrades);
-      if (typeof navigator !== 'undefined' && navigator.share && canvas.toBlob) {
-        try {
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-          if (blob) {
-            const file = new File([blob], `retrospectiva-radar-${data.year}.png`, { type: 'image/png' });
-            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                title: `Retrospectiva do Ano Letivo ${data.year}`,
-                text: `Minha Retrospectiva ${data.year} no Radar do Estudante!`,
-                files: [file]
-              });
-              return;
-            }
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      exportWrappedCardAsPng();
     }
 
     /* ----- FERRAMENTA 5: ALERTA ANTES DA AULA ----- */
@@ -18795,3 +18171,175 @@
           .catch(() => {});
       }
     });
+
+
+// Recebe apenas avaliações. Nenhum dado é aplicado sem revisão no Radar.
+const gradeInbox = (()=>{
+  const el=id=>document.getElementById(id);
+  const root=el('radar-grades-inbox');
+  const list=el('rg-list'), note=el('rg-note');
+  let groups=[];
+  const key=s=>normalizeText(cleanIfmgDisciplineName(s)).replace(/\s+/g,' ').trim();
+  function decode(data){
+    if(data?.version!==1||!Array.isArray(data.groups)||!data.groups.length||data.groups.length>160)throw Error('Arquivo incompatível ou sem avaliações.');
+    const points=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=100;
+    return data.groups.map(g=>{
+      if(!Array.isArray(g?.items)||!g.items.length||g.items.length>40)throw Error('Cada tabela deve ter de 1 a 40 avaliações.');
+      const name=typeof g.name==='string'?g.name.trim().slice(0,160):'';
+      const code=/^\d{2,12}$/.test(g.code)?String(g.code):'';
+      const matches=state.subjects.filter(s=>code&&s.meta?.codigoDiario?String(s.meta.codigoDiario)===code:name&&key(name)===key(s.name));
+      const subject=matches.length===1?matches[0].id:'';
+      const stage=Number.isInteger(g.stage)&&g.stage>0&&g.stage<=state.config.stages?g.stage:0;
+      const items=g.items.map(x=>{
+        if(typeof x?.title!=='string'||!x.title.trim()||!points(x.max)||x.max===0||!(x.nota===null||points(x.nota)))throw Error('Uma das avaliações tem nome ou pontuação inválida.');
+        return {title:x.title.trim().slice(0,140),max:round2(x.max),nota:x.nota===null?null:round2(x.nota)};
+      });
+      return {name,code,subject,stage,items,included:true};
+    });
+  }
+  function plan(group){
+    const subj=state.subjects.find(s=>s.id===group.subject);
+    const stage=subj?.stages?.[group.stage-1];
+    if(!stage||group.stage>state.config.stages)throw Error('Escolha a matéria e a etapa de cada tabela selecionada.');
+    const next=[...(stage.items||[])],used=new Set();
+    let added=0,updated=0;
+    for(const item of group.items){
+      const matches=next.map((x,i)=>!used.has(i)&&normalizeText(x.title)===normalizeText(item.title)?i:-1).filter(i=>i>=0);
+      const exact=matches.filter(i=>next[i].max===item.max&&next[i].nota===item.nota);
+      if(matches.length>1&&!exact.length)throw Error('Há atividades com o mesmo nome em '+subj.name+'. Confira os lançamentos manualmente.');
+      const i=exact[0]??matches[0];
+      if(i===undefined){
+        used.add(next.length);next.push({...item,id:uid(),peso:item.max,sigla:'',tipo:'',data:''});added++;
+      }else{
+        used.add(i);
+        const prev=next[i],nota=item.nota??prev.nota;
+        if(prev.max!==item.max||nota!==prev.nota){
+          next[i]={...prev,max:item.max,peso:item.max,nota};updated++;
+        }
+      }
+    }
+    if(next.length>40)throw Error('O limite de 40 atividades por etapa seria ultrapassado em '+subj.name+'.');
+    return {stage,next,added,updated,subj,idx:group.stage-1};
+  }
+  function review(){
+    const chosen=groups.filter(g=>g.included);
+    if(!chosen.length)throw Error('Selecione pelo menos uma tabela.');
+    const seen=new Set();
+    return chosen.map(g=>{
+      const p=plan(g);
+      if(seen.has(p.stage))throw Error('Duas tabelas apontam para a mesma matéria e etapa. Revise ou desmarque uma delas.');
+      seen.add(p.stage);return p;
+    });
+  }
+  function update(){
+    const btn=el('rg-save');
+    btn.disabled=true;
+    if(!groups.length){note.textContent='';return}
+    try{
+      const plans=review();
+      const added=plans.reduce((n,p)=>n+p.added,0),updated=plans.reduce((n,p)=>n+p.updated,0);
+      note.textContent=plans.length+' etapa(s) · '+added+' nova(s) · '+updated+' alteração(ões)'+(!added&&!updated?' · Tudo já está atualizado.':'');
+      btn.disabled=!(added+updated);
+    }catch(e){note.textContent=e.message}
+  }
+  function draw(){
+    const subjects=state.subjects.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+    list.innerHTML=groups.map((g,i)=>{
+      const data=g.items.map(item=>({item,dist:analyzeItemDistribution(item)}));
+      const rows=data.map(({item,dist})=>gradeCells(item.title,dist.notaVal,dist.maxVal,state.config.meta)).join('');
+      const label=escapeHTML(g.name||('Tabela '+(i+1)))+(g.code?' · Diário '+g.code:'');
+      return '<section class="rg-group"><label class="rg-group-title"><input type="checkbox" checked data-i="'+i+'" data-field="included"> '+label+'</label>'+
+        '<div class="rg-options"><select aria-label="Matéria da tabela '+(i+1)+'" data-i="'+i+'" data-field="subject"><option value="">Escolha a matéria</option>'+
+        subjects.map(s=>'<option value="'+escapeHTML(s.id)+'" '+(s.id===g.subject?'selected':'')+'>'+escapeHTML(s.name)+'</option>').join('')+
+        '</select><select aria-label="Etapa da tabela '+(i+1)+'" data-i="'+i+'" data-field="stage"><option value="0">Etapa</option>'+
+        Array.from({length:state.config.stages},(_,n)=>'<option value="'+(n+1)+'" '+(g.stage===n+1?'selected':'')+'>'+getPeriodName(n,state.config.stages)+'</option>').join('')+
+        '</select></div><details '+(groups.length<=3?'open':'')+'><summary>'+g.items.length+' avaliação(ões) · conferir notas</summary>'+gradeTable(data,state.config.meta,rows)+'</details></section>';
+    }).join('');
+    el('rg-clear').hidden=!groups.length;
+    el('rg-save').hidden=!groups.length;
+    el('rg-help').open=!groups.length;
+    el('rg-review').hidden=!groups.length;
+    update();
+  }
+  list.addEventListener('change',e=>{
+    const t=e.target,g=groups[Number(t.dataset.i)],field=t.dataset.field;
+    if(!g)return;
+    if(field==='included')g.included=t.checked;
+    if(field==='subject')g.subject=t.value;
+    if(field==='stage')g.stage=Number(t.value);
+    update();
+  });
+  function show(){if(root.classList.contains('hidden'))openModal(root.id)}
+  function receive(raw){
+    if(typeof raw!=='string'||raw.length>1500000)throw Error('Arquivo muito grande.');
+    const data=JSON.parse(raw),decoded=decode(data);
+    if(groups.length&&!confirm('Substituir a prévia atual? As notas salvas ficam intactas.'))return;
+    groups=decoded;draw();show();
+    root.dataset.received=String(data.batch||'').slice(0,64);
+  }
+  window.addEventListener('radar-grades-preview',ev=>{
+    try{receive(ev.detail)}catch(e){showToast('Não foi possível abrir a prévia. Confira o arquivo de avaliações.','warn')}
+  });
+  el('rg-file').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(!file)return;
+    try{if(file.size>1500000)throw Error('Arquivo maior que 1,5 MB.');receive(await file.text())}
+    catch(err){note.textContent=err instanceof SyntaxError?'Escolha o arquivo de avaliações da extensão.':err.message}
+  };
+  el('rg-clear').onclick=()=>{groups=[];delete root.dataset.received;draw()};
+  el('rg-save').onclick=()=>{
+    let plans;
+    try{plans=review()}catch(e){note.textContent=e.message;return}
+    if(plans.some(p=>p.updated)&&!confirm('Atualizar as atividades de mesmo nome nas etapas selecionadas? As notas do boletim serão mantidas.'))return;
+    const before=plans.map(p=>p.stage.items);
+    const prevTime=state.workspaceUpdatedAt,prevCount=state.editsSinceBackup;
+    plans.forEach(p=>p.stage.items=p.next);
+    state.workspaceUpdatedAt=new Date().toISOString();
+    state.editsSinceBackup=Math.min(9999,(Number(prevCount)||0)+1);
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
+    catch{
+      plans.forEach((p,i)=>p.stage.items=before[i]);state.workspaceUpdatedAt=prevTime;state.editsSinceBackup=prevCount;
+      note.textContent='Não foi possível salvar no navegador. A prévia foi mantida.';return;
+    }
+    plans.forEach(p=>expandedSuapStageBySubj[p.subj.id]=p.idx);
+    const first=plans[0];expandedSuapSubjects.add(first.subj.id);
+    groups=[];delete root.dataset.received;draw();closeModal(root.id);
+    renderAll();
+    if(currentDetailSubjectId&&plans.some(p=>p.subj.id===currentDetailSubjectId))renderSubjectDetailModal();
+    scheduleAutoCloudWorkspaceSync();
+    showToast('Avaliações salvas. Consulte Detalhar em cada matéria.','success');
+  };
+  draw();return {show};
+})();
+
+
+const radarMobileTransfer=(()=>{
+  const mobileSource="const mobileParser=(()=>{\n  const text=el=>(el?.textContent||'').replace(/\\s+/g,' ').trim();\n  const norm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();\n  const cells=row=>Array.from(row.cells);\n  const val=c=>c?.querySelector('input:not([type=hidden])')?.value?.trim()||text(c);\n  function points(raw){\n    const t=norm(raw).replace(/\\s*(?:pts?\\.?|pontos?)$/,'').trim();\n    if(/^(-+|–|—|pendente|sem nota|nao lancad[ao]|n\\/a)?$/.test(t))return null;\n    if(!/^\\d{1,3}([,.]\\d{1,2})?$/.test(t))return NaN;\n    return Number(t.replace(',','.'));\n  }\n  function period(s){\n    const n=norm(s);\n    const r=/(?:etapa|trimestre|bimestre)\\s*[:\\-]?\\s*([1-4]|iv|iii|ii|i)\\b|\\b([1-4]|iv|iii|ii|i)[ºªoa.]?\\s*(?:etapa|trimestre|bimestre)\\b/.exec(n);\n    const t=r?.[1]||r?.[2];\n    return Number(t)||({i:1,ii:2,iii:3,iv:4})[t]||0;\n  }\n  function headers(row){\n    const names=cells(row).map(c=>norm(text(c)));\n    const find=re=>names.findIndex(n=>re.test(n));\n    let title=find(/^(descricao|atividade|avaliacao|instrumento|nome|titulo)\\b/);\n    if(title<0)title=find(/^(tipo|sigla)$/);\n    let score=find(/^(nota obtida|nota do aluno|nota lancada|pontos obtidos|obtido|nota$|nota\\s*\\()/);\n    let max=find(/^(valor|nota maxima|pontuacao maxima|pontos$|maxim[ao]|valor maximo)\\b/);\n    if(max<0)max=find(/^peso\\b/);\n    return {title,score,max,stage:find(/^(etapa|trimestre|bimestre)$/),subject:find(/^(disciplina|componente curricular|materia)$/),code:find(/^(codigo do diario|diario|cod\\.? diario)$/)};\n  }\n  function context(table){\n    const cap=text(table.caption);\n    if(period(cap))return period(cap);\n    for(let el=table;el&&el.tagName!=='BODY';el=el.parentElement){\n      for(let p=el.previousElementSibling;p;p=p.previousElementSibling){\n        if(p.matches('table')||p.querySelector('table'))break;\n        const s=text(p);\n        if(s.length<=120&&period(s))return period(s);\n        if(p.matches('h1,h2,h3,h4,h5,legend'))break;\n      }\n    }\n    return 0;\n  }\n  function rowSubject(tr,h){\n    const c=cells(tr);\n    let name=text(c[h?.subject]).slice(0,160);\n    let code=text(c[h?.code]).match(/^\\d{2,12}$/)?.[0]||'';\n    if(!name)name=text(c.find(cell=>!cell.querySelector('table')&&/[a-zÀ-ÿ]{3}/i.test(text(cell))&&!/^(detalhar|notas?|ver|avaliacoes|aprovado|cursando|reprovado|em curso)\\b/.test(norm(text(cell))))).slice(0,160);\n    return {name,code};\n  }\n  function read(doc,ctx={}){\n    const groups=[];\n    for(const table of doc.querySelectorAll('table')){\n      if(table.closest('[data-radar-panel]'))continue;\n      let stage=context(table)||ctx.stage||0, h=null, group=null;\n      for(const row of table.rows){\n        const c=cells(row);\n        if(row.querySelector('table'))continue;\n        if(c.length===1 && period(text(row))){stage=period(text(row));group=null;continue}\n        const map=headers(row);\n        if(map.score>=0&&map.max>=0&&map.title>=0){h=map;continue}\n        if(c.length<3||row.closest('tfoot'))continue;\n        if(!h && (c.length!==3||!ctx.detail))continue;\n        const col=h||{title:0,score:1,max:2};\n        if(!c[col.score]||!c[col.max]||!c[col.title])continue;\n        const title=val(c[col.title]).slice(0,140);\n        if(!h && (!/[A-Za-zÀ-ÿ]/.test(title)||!val(c[col.score])))continue;\n        if(!title||/^(total|subtotal|soma|media|nota da etapa|resultado final)\\b/.test(norm(title)))continue;\n        const nota=points(val(c[col.score])),max=points(val(c[col.max]));\n        if(!Number.isFinite(max)||max<=0||max>100||Number.isNaN(nota)||nota>100)continue;\n        const idx=col.stage>=0?period('etapa '+val(c[col.stage]))||period(val(c[col.stage])):stage;\n        const name=col.subject>=0?text(c[col.subject]).slice(0,160):ctx.name||'';\n        const code=col.code>=0?text(c[col.code]).replace(/\\D/g,'').slice(0,12):ctx.code||'';\n        if(!group||group.stage!==idx||group.name!==name||group.code!==code){\n          group={name,code,stage:idx,items:[]};groups.push(group);\n        }\n        group.items.push({title,nota,max});\n      }\n    }\n    return groups;\n  }\n  function links(doc,base){\n    const jobs=new Map();\n    for(const table of doc.querySelectorAll('table')){\n      let cols=null;\n      for(const row of table.rows){\n        const header=headers(row);\n        if(header.subject>=0||header.code>=0){cols=header;continue}\n        if(row.querySelector('table')||row.cells.length<2)continue;\n        for(const a of row.querySelectorAll('a[href]')){\n          const label=norm([text(a),a.title,a.getAttribute('aria-label')].join(' '));\n          if(!/\\b(detalhar|detalhamento|detalhes|ver notas|ver avaliacoes|distribuicao de pontos)\\b/.test(label))continue;\n          const raw=a.getAttribute('href');\n          if(!raw||raw.startsWith('#'))continue;\n          let url;\n          try{url=new URL(raw,base)}catch{continue}\n          if(url.origin!==new URL(base).origin||url.username||url.password||!/^\\/edu\\//.test(url.pathname)||!/nota|avaliac|boletim|detalh|distribu/i.test(url.pathname))continue;\n          if(/exclu|delet|remov|edit|alter|adicion|salvar|cancel|lancar|logout/i.test(url.pathname))continue;\n          const ctx=rowSubject(row,cols);\n          if(!ctx.name&&!ctx.code)continue;\n          url.hash='';\n          jobs.set(url.href,{...ctx,stage:period(label),detail:true,url:url.href});\n        }\n      }\n    }\n    return [...jobs.values()].slice(0,100);\n  }\n  return {read,links,period};\n})();\n(()=>{\n  if(location.origin!=='https://suap.ifmg.edu.br')return;\n  const old=document.querySelector('[data-radar-panel=\"v1\"]');\n  if(old){old.scrollIntoView({block:'nearest'});return}\n  const parser=mobileParser;\n  const host=document.createElement('div');\n  host.setAttribute('data-radar-panel','v1');\n  host.style.cssText='position:fixed;right:14px;bottom:14px;z-index:2147483647;width:min(360px,94vw)';\n  const shadow=host.attachShadow({mode:'closed'});\n  shadow.innerHTML='<style>section{font:14px/1.5 system-ui;background:#101922;color:#fff;border:1px solid #476376;border-radius:14px;padding:16px;box-shadow:0 8px 24px #0004}p{margin:8px 0;color:#deebf4}button{font:600 13px system-ui;border:0;border-radius:8px;padding:10px;cursor:pointer;background:#62e5cc;color:#092820;margin:4px 4px 0 0}#close{background:transparent;color:white;float:right;margin:0;padding:0 4px}button:disabled{opacity:.6}</style><section><button id=\"close\" aria-label=\"Fechar\">✕</button><strong>Radar • Avaliações</strong><p role=\"status\"></p><button id=\"send\" hidden>Enviar ao Radar</button><button id=\"file\" hidden>Baixar avaliações</button></section>';\n  document.body.append(host);\n  const status=shadow.querySelector('p'),send=shadow.querySelector('#send'),file=shadow.querySelector('#file');\n  const controller=new AbortController();\n  shadow.querySelector('#close').onclick=()=>{controller.abort();host.remove()};\n  const batch=crypto.randomUUID();\n  const destination=new URL(radarUrl);\n  destination.hash='radar-mobile='+batch;\n  const radarWindow=window.open(destination.href,'_blank');\n  let acknowledged=false;\n  window.addEventListener('message',event=>{\n    if(event.source===radarWindow&&event.origin===destination.origin&&event.data?.type==='radar.mobile.received'&&event.data.batch===batch)acknowledged=true;\n  },{signal:controller.signal});\n  let groups=[],misses=0;\n  async function transfer(){\n    send.disabled=true;\n    const n=groups.reduce((sum,g)=>sum+g.items.length,0);\n    const summary=n+' lançamento(s) encontrado(s). '+(misses?misses+' detalhe(s) sem leitura. ':'');\n    try{\n      if(radarWindow){\n        for(let i=0;i<20&&!acknowledged&&!radarWindow.closed&&!controller.signal.aborted;i++){\n          radarWindow.postMessage({type:'radar.mobile.preview',payload:{version:1,batch,groups}},destination.origin);\n          await new Promise(done=>setTimeout(done,500));\n        }\n      }\n      status.textContent=summary+(acknowledged?' Prévia enviada. Abra a aba do Radar e confira as avaliações.':' O envio entre abas falhou. Baixe as avaliações e abra o arquivo no Radar.');\n    }catch{status.textContent=summary+'Use Baixar avaliações e abra o arquivo pelo botão Avaliações no Radar.'}\n    finally{send.disabled=false}\n  }\n  send.onclick=transfer;\n  file.onclick=()=>{\n    const link=document.createElement('a');\n    link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,batch,groups})],{type:'application/json'}));\n    link.download='avaliacoes.radar.json';link.click();\n    setTimeout(()=>URL.revokeObjectURL(link.href),3000);\n  };\n  async function collect(){\n    const jobs=parser.links(document,location.href);\n    const modal=Array.from(document.querySelectorAll('dialog[open],[role=dialog],.modal,.popup')).find(el=>el.getClientRects().length&&el.querySelector('table'));\n    groups=parser.read(modal||document,{detail:Boolean(modal)||/nota|avaliac|detalh/i.test(location.pathname)});\n    // Alguns detalhamentos são exibidos dentro de um quadro do próprio SUAP.\n    for(const frame of (modal||document).querySelectorAll('iframe')){\n      try{\n        const page=frame.contentDocument;\n        if(!frame.getClientRects().length||!page||page.location.origin!==location.origin)continue;\n        if(!modal&&!/nota|avaliac|boletim|detalh/i.test(page.location.pathname))continue;\n        groups.push(...parser.read(page,{detail:true}));\n      }catch{}\n    }\n    if(!modal){\n      for(const [i,job] of jobs.entries()){\n        if(controller.signal.aborted)return;\n        status.textContent='Lendo detalhes '+(i+1)+' de '+jobs.length+'…';\n        try{\n          const request=new AbortController();\n          const stop=()=>request.abort();\n          controller.signal.addEventListener('abort',stop,{once:true});\n          const timer=setTimeout(stop,15000);\n          let r;\n          try{r=await fetch(job.url,{credentials:'same-origin',redirect:'error',signal:request.signal,cache:'no-store'})}\n          finally{clearTimeout(timer);controller.signal.removeEventListener('abort',stop)}\n          if(r.status===429||r.status===403||r.status===401){misses+=jobs.length-i;break}\n          if(!r.ok||!r.headers.get('content-type')?.includes('text/html'))throw Error();\n          const tpl=document.createElement('template');\n          tpl.innerHTML=await r.text();\n          const found=parser.read(tpl.content,job);\n          if(found.length)groups.push(...found);else misses++;\n        }catch{misses++}\n        if(i+1<jobs.length)await new Promise(done=>setTimeout(done,400));\n      }\n    }\n    if(controller.signal.aborted)return;\n    groups=Array.from(new Map(groups.map(g=>[JSON.stringify(g),g])).values());\n    if(!groups.length){\n      status.textContent='Nenhuma tabela de avaliações reconhecida. Feche este painel, abra Detalhar no SUAP e clique de novo na extensão dentro da página com as notas individuais.';\n      return;\n    }\n    file.hidden=send.hidden=false;\n    await transfer();\n  }\n  collect().catch(()=>{status.textContent='Não foi possível ler esta página. Abra a tabela de avaliações no SUAP e tente novamente.'});\n})();";
+  const root=document.getElementById('rg-mobile');
+  const field=document.getElementById('rg-mobile-code');
+  const msg=document.getElementById('rg-mobile-status');
+  if(location.protocol==='https:'){
+    const page=new URL(location.pathname,location.origin);
+    field.value='javascript:'+encodeURIComponent('void(function(){var radarUrl='+JSON.stringify(page.href)+';\n'+mobileSource+'\n}())');
+    document.getElementById('rg-mobile-copy').onclick=async()=>{
+      try{await navigator.clipboard.writeText(field.value);msg.textContent='Código copiado.'}
+      catch{field.focus();field.select();msg.textContent='Selecione e copie o código do campo.'}
+    };
+  }else{
+    root.querySelector('fieldset').hidden=true;
+    msg.textContent='O atalho precisa da versão do Radar hospedada em HTTPS.';
+  }
+  const batch=new URLSearchParams(location.hash.slice(1)).get('radar-mobile');
+  if(!window.opener||!/^[0-9a-f-]{36}$/i.test(batch||''))return;
+  const source=window.opener;
+  const origin='https://suap.ifmg.edu.br';
+  const receive=event=>{
+    if(event.origin!==origin||event.source!==source||event.data?.type!=='radar.mobile.preview'||event.data.payload?.batch!==batch)return;
+    window.dispatchEvent(new CustomEvent('radar-grades-preview',{detail:JSON.stringify(event.data.payload)}));
+    if(document.getElementById('radar-grades-inbox').dataset.received!==batch)return;
+    source.postMessage({type:'radar.mobile.received',batch},origin);
+    window.removeEventListener('message',receive);
+    history.replaceState(history.state,'',location.pathname+location.search);
+  };
+  window.addEventListener('message',receive);
+})();
