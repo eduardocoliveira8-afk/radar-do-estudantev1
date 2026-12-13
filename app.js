@@ -5114,7 +5114,7 @@
       const minimum = needed==null?'':'<small class="pts-minimum">Mín. '+gradeNumber(needed)+'</small>';
       const label = score == null ? 'Pendente' : !valid ? 'Sem valor' : pass ? 'Na média' : 'Abaixo da média';
       const tone = valid ? (pass ? 'pts-ok' : 'pts-low') : 'pts-none';
-      return '<tr><th scope="row">'+escapeHTML(title)+controls+'</th><td data-label="Nota" class="privacy-blur"><span class="pts-pill '+tone+'">'+(score==null?'—':gradeNumber(score))+'</span></td><td data-label="Vale">'+(max>0?gradeNumber(max):'—')+'</td><td data-label="Situação" class="privacy-blur"><span class="pts-status '+tone+'">'+label+'</span>'+minimum+'</td></tr>';
+      return '<tr data-activity-state="'+(score==null?'pending':'posted')+'"><th scope="row">'+escapeHTML(title)+controls+'</th><td data-label="Nota" class="privacy-blur"><span class="pts-pill '+tone+'">'+(score==null?'—':gradeNumber(score))+'</span></td><td data-label="Vale">'+(max>0?gradeNumber(max):'—')+'</td><td data-label="Situação" class="privacy-blur"><span class="pts-status '+tone+'">'+label+'</span>'+minimum+'</td></tr>';
     }
     function gradeTable(items, meta, rows, recovery='') {
       const graded=items.filter(x=>x.dist.notaVal!==null && !isRecoveryItemTitle(x.item.title));
@@ -5138,7 +5138,7 @@
       );
 
       if (!visibleItems.length && !ev.didRec) {
-        return '<p class="text-xs text-muted">Nenhuma atividade salva nesta etapa.</p>';
+        return '<p class="grade-empty">Nenhuma atividade salva nesta etapa.</p>';
       }
 
       const rowsHtml = visibleItems.map(({ item: it, dist }) => {
@@ -5416,6 +5416,40 @@
     }
 
 
+    function filterDetailGrades(stageIndex, filter = 'all') {
+      const stage = document.getElementById('detail-stage-' + stageIndex);
+      if (!stage) return;
+      const rows = Array.from(stage.querySelectorAll('tbody [data-activity-state]'));
+      const filters = stage.querySelector('.grade-filters');
+      filters.hidden = rows.length === 0;
+      const buttons = Array.from(filters.querySelectorAll('button'));
+      const counts = {
+        all: rows.length,
+        posted: rows.filter(row => row.dataset.activityState === 'posted').length,
+        pending: rows.filter(row => row.dataset.activityState === 'pending').length
+      };
+      if (!counts[filter]) filter = 'all';
+      for (const button of buttons) {
+        const value = button.dataset.gradeFilter;
+        button.setAttribute('aria-pressed', String(value === filter));
+        button.querySelector('span').textContent = counts[value] || '';
+        button.disabled = value !== 'all' && counts[value] === 0;
+      }
+      for (const row of rows) row.hidden = filter !== 'all' && row.dataset.activityState !== filter;
+      const total = stage.querySelector('.pts-sheet tfoot');
+      if (total) total.hidden = filter === 'pending';
+      const caption = stage.querySelector('.pts-caption');
+      if (caption) caption.hidden = filter === 'pending';
+    }
+
+    function openGradeStageTools(index) {
+      const tools = document.querySelector('#detail-stage-' + index + ' .grade-stage-tools');
+      if (!tools) return;
+      tools.open = true;
+      tools.scrollIntoView({ block: 'nearest' });
+      tools.querySelector('summary')?.focus({ preventScroll: true });
+    }
+
     function selectGradePeriod(i) {
       expandedSuapStageBySubj[currentDetailSubjectId]=i;
       const mode = document.getElementById('detail-paste-stage').value;
@@ -5427,6 +5461,7 @@
       if(other) document.getElementById('detail-paste-details').open=false;
       const box=document.getElementById('detail-stages-box');
       if(box?.children) Array.from(box.children).forEach((card,n)=>card.hidden=n!==i);
+      filterDetailGrades(i, 'all');
       const tabs=document.getElementById('detail-trimesters-grid');
       tabs?.querySelectorAll?.('button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
     }
@@ -5526,14 +5561,23 @@
 
         return `
           <div id="detail-stage-${i}" class="grade-stage space-y-3">
-            <div class="grade-stage-heading">
-              <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                <span class="grade-stage-title">${fullPeriodName}</span>
-                <span class="privacy-blur text-xs font-semibold tabular-nums ${ev.usedRec ? 'text-emerald-500' : 'text-teal-500'}">
-                  ${formatNumBR(ev.effective)} / ${formatCompactBR(sd.stageCeiling)} pts${ev.usedRec ? ' (REC ↑)' : ''}
-                </span>
-                ${st.faltas !== null && st.faltas !== undefined ? `<span class="text-[11px] text-muted tabular-nums">${formatCompactBR(st.faltas)} falta(s)</span>` : ''}
+            <div class="grade-period-overview">
+              <div>
+                <p class="grade-stage-title">${fullPeriodName}</p>
+                ${st.faltas != null ? `<small>${formatCompactBR(st.faltas)} falta(s)</small>` : ''}
               </div>
+              <div class="grade-period-score privacy-blur">
+                <small>Boletim${ev.usedRec ? ' · Rec.' : ''}</small>
+                <strong>${ev.effective > 0 || st.suapGradePosted === true ? gradeNumber(ev.effective) : '—'} <span>/ ${formatCompactBR(sd.stageCeiling)}</span></strong>
+              </div>
+            </div>
+            <div class="grade-list-toolbar">
+              <div class="grade-filters" role="group" aria-label="Filtrar avaliações">
+                <button type="button" data-grade-filter="all" onclick="filterDetailGrades(${i}, 'all')">Todas <span></span></button>
+                <button type="button" data-grade-filter="posted" onclick="filterDetailGrades(${i}, 'posted')">Lançadas <span></span></button>
+                <button type="button" data-grade-filter="pending" onclick="filterDetailGrades(${i}, 'pending')">Pendentes <span></span></button>
+              </div>
+              <button type="button" class="grade-manage" onclick="openGradeStageTools(${i})">Editar etapa</button>
             </div>
 
             ${tableHtml}
@@ -9551,88 +9595,110 @@
     }
 
     function drawShareableSchedule(ctx, slots) {
-      const hasSaturday = slots.some(slot => Number(slot.day) === 6);
-      const days = SCHEDULE_DAYS.slice(0, hasSaturday ? 6 : 5).map(day => ({
-        label: day.label,
-        slots: slots.filter(slot => Number(slot.day) === day.id)
-      }));
-      const width = 1080;
-      const margin = 42;
-      const gap = 24;
-      const cardHeight = 98;
-      const head = 77;
-      const bodyHeight = day => Math.max(78, day.slots.length * cardHeight);
-      const panels = [];
-      let top = 230;
-      for (let index = 0; index < days.length; index += 2) {
-        const pair = days.slice(index, index + 2);
-        const panelWidth = pair.length === 2 ? (width - margin * 2 - gap) / 2 : width - margin * 2;
-        const height = head + Math.max(...pair.map(bodyHeight)) + 8;
-        pair.forEach((day, column) => panels.push({ day, x: margin + column * (panelWidth + gap), y: top, width: panelWidth, height }));
-        top += height + gap;
+      const days = SCHEDULE_DAYS.slice(0, slots.some(slot => Number(slot.day) === 6) ? 6 : 5);
+      const rowsByStart = new Map();
+      for (const slot of slots) {
+        const minute = parseTimeToMinutes(slot.start);
+        if (minute === null) continue;
+        if (!rowsByStart.has(minute)) rowsByStart.set(minute, new Map());
+        const slotsByDay = rowsByStart.get(minute);
+        const day = Number(slot.day);
+        if (!slotsByDay.has(day)) slotsByDay.set(day, []);
+        slotsByDay.get(day).push(slot);
       }
-      const height = top + 40;
-      const scale = Math.min(1.5, 4096 / Math.max(width, height), Math.sqrt(12_000_000 / (width * height)));
+      const rows = [...rowsByStart.entries()].sort((a, b) => a[0] - b[0]).map(([minute, byDay]) => ({
+        time: String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0'),
+        byDay,
+        bands: Math.max(1, ...[...byDay.values()].map(group => group.length))
+      }));
+
+      const width = 1540, inset = 44, timeWidth = 116, dayHeight = 62, rowTop = 252, bandHeight = 103;
+      const dayWidth = (width - inset * 2 - timeWidth) / days.length;
+      const gridHeight = rows.reduce((n, row) => n + row.bands * bandHeight, 0);
+      const height = rowTop + gridHeight + 76;
+      const scale = Math.min(1.35, 4096 / Math.max(width, height), Math.sqrt(11_000_000 / (width * height)));
       ctx.canvas.width = Math.ceil(width * scale);
       ctx.canvas.height = Math.ceil(height * scale);
       ctx.scale(scale, scale);
-
-      const font = 'system-ui, sans-serif';
-      const ink = '#142639';
-      const muted = '#4f6679';
-      const dayAccents = { teal: '#008273', sky: '#096bac', emerald: '#15784e', amber: '#a95e0d', violet: '#7352aa', rose: '#b92d60' };
-      const rounded = (x, y, w, h, radius, fill) => {
+      const ink = '#132d36', dim = '#52666f', soft = '#e3ebe7';
+      const colors = {
+        teal: ['#e3f2ec', '#126558'], sky: ['#e4eff8', '#275a89'],
+        emerald: ['#e9f2df', '#4b652a'], amber: ['#f9ecd9', '#805818'],
+        violet: ['#efe8f7', '#67488d'], rose: ['#f8e7ec', '#8c4057']
+      };
+      const bySubject = new Map();
+      const roundBox = (x, y, w, h, radius, fill) => {
         drawRoundedRectPath(ctx, x, y, w, h, radius);
         ctx.fillStyle = fill;
         ctx.fill();
       };
-      const label = (value, x, y, size, weight, color) => {
+      const rect = (x, y, w, h, fill) => {
+        ctx.fillStyle = fill;
+        ctx.fillRect(x, y, w, h);
+      };
+      const setFont = (size, weight) => { ctx.font = weight + ' ' + size + 'px system-ui, sans-serif'; };
+      const print = (value, x, y, size, weight, color) => {
+        setFont(size, weight);
         ctx.fillStyle = color;
-        ctx.font = weight + ' ' + size + 'px ' + font;
         ctx.fillText(value, x, y);
       };
-      const rule = (x, y, w) => {
-        ctx.fillStyle = '#e5edf0';
-        ctx.fillRect(x, y, w, 2);
-      };
-      ctx.fillStyle = '#eff5f5';
-      ctx.fillRect(0, 0, width, height);
-      const masthead = ctx.createLinearGradient(margin, 0, width - margin, 200);
-      masthead.addColorStop(0, '#103148');
-      masthead.addColorStop(1, '#12685e');
-      rounded(margin, 34, width - margin * 2, 170, 24, masthead);
-      label('RADAR DO ESTUDANTE', margin + 30, 76, 21, 700, '#b7efe1');
-      label('Horário semanal', margin + 30, 137, 52, 760, '#ffffff');
-      const activeDays = days.filter(day => day.slots.length).length;
-      label(slots.length + (slots.length === 1 ? ' aula' : ' aulas') + ' · ' + activeDays + (activeDays === 1 ? ' dia de aula' : ' dias de aula'),
-        margin + 32, 175, 24, 500, '#e1f5f0');
 
-      for (const panel of panels) {
-        const { day, x, y, width: w, height: h } = panel;
-        rounded(x, y, w, h, 22, '#ffffff');
-        label(day.label, x + 22, y + 45, 30, 750, ink);
-        rule(x + 18, y + head - 8, w - 36);
-        if (!day.slots.length) label('Sem aulas', x + 22, y + head + 34, 23, 550, muted);
+      rect(0, 0, width, height, '#f2f5f1');
+      rect(0, 0, width, 164, '#102e36');
+      rect(0, 160, width, 4, '#64caa7');
+      print('RADAR DO ESTUDANTE', inset, 52, 21, 660, '#a0dec9');
+      print('Horário semanal', inset, 121, 62, 760, '#ffffff');
+      const weekdays = new Set(slots.map(slot => Number(slot.day))).size;
+      const exportedSlots = [...rowsByStart.values()].reduce((sum, dayMap) =>
+        sum + [...dayMap.values()].reduce((count, group) => count + group.length, 0), 0);
+      const caption = exportedSlots + (exportedSlots === 1 ? ' aula' : ' aulas') + ' · ' + weekdays + (weekdays === 1 ? ' dia' : ' dias');
+      setFont(23, 620);
+      print(caption, width - inset - ctx.measureText(caption).width, 115, 23, 620, '#e4f4ec');
 
-        day.slots.forEach((slot, index) => {
-          const rowY = y + head + index * cardHeight;
-          const accent = dayAccents[slot.color] || dayAccents.teal;
-          rounded(x + 19, rowY + 10, 5, cardHeight - 21, 3, accent);
-          label(slot.start + ' – ' + slot.end, x + 34, rowY + 24, 21, 700, accent);
-          const room = String(slot.room || '').trim();
-          if (room) {
-            ctx.font = '600 19px ' + font;
-            const fitted = wrapCanvasTextLines(ctx, room, w - 230, 1)[0] || '';
-            label(fitted, x + w - 20 - ctx.measureText(fitted).width, rowY + 24, 19, 600, muted);
+      roundBox(inset, rowTop - dayHeight, width - inset * 2, dayHeight + gridHeight, 18, '#ffffff');
+      print('INÍCIO', inset + 14, rowTop - 24, 17, 720, dim);
+      days.forEach((day, dayIndex) => {
+        const x = inset + timeWidth + dayIndex * dayWidth;
+        print(day.label, x + 13, rowTop - 24, 23, 720, ink);
+        rect(x, rowTop - dayHeight + 10, 1, dayHeight + gridHeight - 20, soft);
+      });
+
+      let y = rowTop;
+      for (const row of rows) {
+        const rowHeight = row.bands * bandHeight;
+        rect(inset + 1, y, width - inset * 2 - 2, 1, soft);
+        print(row.time, inset + 14, y + 40, 29, 730, ink);
+        days.forEach((day, dayIndex) => {
+          const x = inset + timeWidth + dayIndex * dayWidth + 7;
+          const cellWidth = dayWidth - 14;
+          for (const [position, slot] of (row.byDay.get(day.id) || []).entries()) {
+            const cellY = y + 6 + position * bandHeight;
+            const name = String(slot.subject || 'Aula');
+            const key = normalizeText(name);
+            if (!bySubject.has(key)) bySubject.set(key, colors[slot.color] || colors.teal);
+            const [paper, accent] = bySubject.get(key);
+            roundBox(x, cellY, cellWidth, bandHeight - 12, 12, paper);
+            roundBox(x + 8, cellY + 11, 4, 66, 2, accent);
+            let fontSize = 22;
+            setFont(fontSize, 740);
+            let nameLines = wrapCanvasTextLines(ctx, name, cellWidth - 30, 2);
+            if (nameLines.some(line => line.endsWith('…'))) {
+              fontSize = 18;
+              setFont(fontSize, 740);
+              nameLines = wrapCanvasTextLines(ctx, name, cellWidth - 30, 3);
+            }
+            nameLines.forEach((line, index) =>
+              print(line, x + 20, cellY + fontSize + 4 + index * (fontSize + 2), fontSize, 740, ink));
+            const location = String(slot.room || '').trim().replace(/\s*[-–—]\s*IFMG\b.*$/i, '');
+            const metadata = ['até ' + slot.end, location].filter(Boolean).join(' · ');
+            setFont(16, 620);
+            const fitted = wrapCanvasTextLines(ctx, metadata, cellWidth - 29, 1)[0];
+            if (fitted) print(fitted, x + 20, cellY + 77, 16, 620, accent);
           }
-          ctx.font = '700 26px ' + font;
-          wrapCanvasTextLines(ctx, slot.subject, w - 58, 2).forEach((line, lineIndex) =>
-            label(line, x + 34, rowY + 57 + lineIndex * 28, 26, 700, ink));
-          if (index < day.slots.length - 1) rule(x + 34, rowY + cardHeight - 3, w - 54);
         });
+        y += rowHeight;
       }
-
-      label('Horários no formato de 24 horas', margin, height - 24, 19, 550, muted);
+      print('Grade semanal · horário de 24 horas', inset, height - 28, 18, 540, dim);
     }
 
     function exportScheduleAsPng() {
@@ -10237,7 +10303,7 @@
             clearRawSessionKey(key);
             return null;
           }
-          return { token: String(parsed.token), expiresAt: Number(parsed.expiresAt) };
+          return { token: String(parsed.token), expiresAt: Number(parsed.expiresAt), method: parsed.method === 'oauth' ? 'oauth' : 'legacy' };
         }
       } catch (e) {
         const expiresAt = Date.now() + SESSION_TTL_MS;
@@ -10261,11 +10327,15 @@
         return;
       }
       const prev = opts.preserveExpiry ? getSessionRecord(which) : null;
-      const expiresAt = (prev && prev.expiresAt) ? prev.expiresAt : (Date.now() + SESSION_TTL_MS);
-      const payload = JSON.stringify({ token: String(token), expiresAt });
+      const method = opts.method || prev?.method || 'legacy';
+      const maximumExpiry = Date.now() + SESSION_TTL_MS;
+      const requestedExpiry = Number(opts.expiresAt);
+      const expiresAt = prev?.expiresAt ?? (Number.isFinite(requestedExpiry) ? Math.min(requestedExpiry, maximumExpiry) : maximumExpiry);
+      if (expiresAt <= Date.now()) return;
+      const payload = JSON.stringify({ token: String(token), expiresAt, method });
 
       clearRawSessionKey(key);
-      if (shouldKeepSession24h()) {
+      if (method !== 'oauth' && shouldKeepSession24h()) {
         try { window.localStorage.setItem(key, payload); }
         catch (e) { memStore[key] = payload; }
       } else {
@@ -10522,17 +10592,64 @@
       setConnMsg(which, 'Sessão encerrada neste navegador.', 'info');
     }
 
+
+    function setupOfficialSuapAuthorization() {
+      const button = document.getElementById('conn-suap-oauth');
+      const message = document.getElementById('conn-suap-oauth-status');
+      if (!button || !message || !/^https?:$/.test(location.protocol)) return;
+      import('./suap-oauth.js').then(oauth => {
+        const available = oauth.oauthAvailable();
+        button.disabled = !available;
+        if (available) message.textContent = 'Você entra na página oficial do IFMG e volta ao Radar.';
+        button.onclick = async () => {
+          button.disabled = true;
+          try {
+            await oauth.startSuapOAuth();
+          } catch {
+            message.textContent = 'Não foi possível iniciar a autorização. Verifique se o navegador permite armazenamento nesta aba.';
+            button.disabled = false;
+          }
+        };
+
+        const result = oauth.takeSuapOAuthResult();
+        if (!result) return;
+        if (result.error) {
+          showToast(result.error, 'info', { duration: 6500 });
+          return;
+        }
+        if (!available || typeof result.accessToken !== 'string' ||
+            !/^[A-Za-z0-9._~+/-]{1,8192}=*$/.test(result.accessToken) ||
+            !Number.isFinite(result.expiresAt) || result.expiresAt <= Date.now()) return;
+        setSessionToken('suap', 'Bearer ' + result.accessToken, { method: 'oauth', expiresAt: result.expiresAt });
+        refreshConnectUI();
+        showToast('Suap autorizado. Buscando a prévia do boletim…', 'success');
+        syncSuapWithSession({ showErrorToast: true });
+      }).catch(() => {
+        message.textContent = 'A autorização não pôde ser carregada. Reabra o Radar com internet.';
+      });
+    }
+
     /* ----- SUAP ----- */
     async function suapApi(path) {
-      const stored = getSessionToken('suap');
+      const session = getSessionRecord('suap');
+      const stored = session?.token;
       if (!stored) throw new Error('Sessão do SUAP não encontrada. Entre novamente.');
       const sep = stored.indexOf(' ');
       const scheme = sep > 0 ? stored.slice(0, sep) : 'Bearer';
       const tok = sep > 0 ? stored.slice(sep + 1) : stored;
-      const call = value => relayFetch('suap', path, { headers: { Authorization: value, Accept: 'application/json' } });
+      const viaOAuth = session.method === 'oauth';
+      const call = value => {
+        const headers = { Authorization: value, Accept: 'application/json' };
+        if (!viaOAuth) return relayFetch('suap', path, { headers });
+        const url = new URL(path, DIRECT_ORIGINS.suap);
+        if (url.origin !== DIRECT_ORIGINS.suap || !url.pathname.startsWith('/api/v2/')) {
+          throw new Error('Rota fora da API oficial do SUAP.');
+        }
+        return fetch(url, { headers, credentials: 'omit', redirect: 'error', cache: 'no-store' });
+      };
 
       let res = await call(`${scheme} ${tok}`);
-      if (res.status === 401 || res.status === 403) {
+      if (!viaOAuth && (res.status === 401 || res.status === 403)) {
         // Alguns SUAPs usam "JWT <token>" e outros "Bearer <token>": tenta o outro formato uma vez
         const alt = `${scheme === 'JWT' ? 'Bearer' : 'JWT'} ${tok}`;
         const res2 = await call(alt);
@@ -10541,6 +10658,7 @@
           res = res2;
         }
       }
+      if (viaOAuth && res.status === 403) throw new Error('O SUAP autorizou a conta, mas não liberou acesso a esses dados.');
       if (res.status === 401 || res.status === 403) {
         setSessionToken('suap', '');
         refreshConnectUI();
@@ -10655,6 +10773,8 @@
     }
 
     async function syncSuapWithSession(opts = {}) {
+      const viaOAuth = getSessionRecord('suap')?.method === 'oauth';
+      if (opts.silent && viaOAuth) return;
       if (!opts.silent) setConnMsg('suap', 'Buscando períodos e boletim...', 'info');
       try {
         let periods = [];
@@ -10792,7 +10912,7 @@
         document.getElementById('imp-pdf-status').textContent = 'Dados vindos do login do SUAP';
         renderImportPreview();
 
-        const autoApply = document.getElementById('conn-suap-auto-apply')?.checked ?? true;
+        const autoApply = !viaOAuth && (document.getElementById('conn-suap-auto-apply')?.checked ?? true);
         closeModal('modal-connect');
         if (autoApply) {
           confirmBoletimImport(`Login SUAP ${used.ano}/${used.per}`);
@@ -10805,13 +10925,17 @@
           }
         } else {
           openModal('modal-import');
-          syncScheduleFromSuap({ ano: used.ano, per: used.per, silent: true }).catch(() => {});
-          syncStudentProfileFromSuap({ silent: true }).catch(() => {});
+          if (!viaOAuth) {
+            syncScheduleFromSuap({ ano: used.ano, per: used.per, silent: true }).catch(() => {});
+            syncStudentProfileFromSuap({ silent: true }).catch(() => {});
+          }
           showToast(`${preview.length} disciplinas lidas do SUAP! Confira a prévia e confirme.`, 'success');
         }
         setConnMsg('suap', `${preview.length} disciplinas sincronizadas (${used.ano}/${used.per}).`, 'ok');
       } catch (e) {
-        if (!opts.silent) setConnMsg('suap', e.message || 'Falha ao buscar o boletim.', 'error');
+        const message = e.message || 'Falha ao buscar o boletim.';
+        if (!opts.silent) setConnMsg('suap', message, 'error');
+        if (opts.showErrorToast) showToast(message, 'warn', { duration: 8500 });
       }
     }
 
@@ -18141,6 +18265,7 @@
       })();
       const initialTab = MAIN_TAB_ORDER.includes(urlTabParam) ? urlTabParam : (state.activeTab || 'overview');
       switchTab(initialTab, { forceRender: true });
+      setupOfficialSuapAuthorization();
       handleIncomingPwaShareTarget();
       checkUrlHashClassPackage();
       initTabSwipeNavigation();
@@ -18276,6 +18401,7 @@ const gradeInbox = (()=>{
     if(groups.length&&!confirm('Substituir a prévia atual? As notas salvas ficam intactas.'))return;
     groups=decoded;draw();show();
     root.dataset.received=String(data.batch||'').slice(0,64);
+    return true;
   }
   window.addEventListener('radar-grades-preview',ev=>{
     try{receive(ev.detail)}catch(e){showToast('Não foi possível abrir a prévia. Confira o arquivo de avaliações.','warn')}
@@ -18285,6 +18411,24 @@ const gradeInbox = (()=>{
     if(!file)return;
     try{if(file.size>1500000)throw Error('Arquivo maior que 1,5 MB.');receive(await file.text())}
     catch(err){note.textContent=err instanceof SyntaxError?'Escolha o arquivo de avaliações da extensão.':err.message}
+  };
+  el('rg-transfer-preview').onclick=()=>{
+    const input=el('rg-transfer-paste');
+    const result=el('rg-transfer-status');
+    const marker='RADAR-AVALIACOES-V1\n';
+    const text=input.value.trim();
+    if(!text.startsWith(marker)){
+      result.textContent='Cole o conteúdo gerado pelo botão Copiar avaliações do SUAP.';
+      return;
+    }
+    try{
+      if(receive(text.slice(marker.length))){
+        result.textContent='';
+        input.value='';
+      }
+    }catch(error){
+      result.textContent=error instanceof SyntaxError?'Os dados estão incompletos. Copie novamente no SUAP.':error.message;
+    }
   };
   el('rg-clear').onclick=()=>{groups=[];delete root.dataset.received;draw()};
   el('rg-save').onclick=()=>{
@@ -18314,7 +18458,7 @@ const gradeInbox = (()=>{
 
 
 const radarMobileTransfer=(()=>{
-  const mobileSource="const mobileParser=(()=>{\n  const text=el=>(el?.textContent||'').replace(/\\s+/g,' ').trim();\n  const norm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();\n  const cells=row=>Array.from(row.cells);\n  const val=c=>c?.querySelector('input:not([type=hidden])')?.value?.trim()||text(c);\n  function points(raw){\n    const t=norm(raw).replace(/\\s*(?:pts?\\.?|pontos?)$/,'').trim();\n    if(/^(-+|–|—|pendente|sem nota|nao lancad[ao]|n\\/a)?$/.test(t))return null;\n    if(!/^\\d{1,3}([,.]\\d{1,2})?$/.test(t))return NaN;\n    return Number(t.replace(',','.'));\n  }\n  function period(s){\n    const n=norm(s);\n    const r=/(?:etapa|trimestre|bimestre)\\s*[:\\-]?\\s*([1-4]|iv|iii|ii|i)\\b|\\b([1-4]|iv|iii|ii|i)[ºªoa.]?\\s*(?:etapa|trimestre|bimestre)\\b/.exec(n);\n    const t=r?.[1]||r?.[2];\n    return Number(t)||({i:1,ii:2,iii:3,iv:4})[t]||0;\n  }\n  function headers(row){\n    const names=cells(row).map(c=>norm(text(c)));\n    const find=re=>names.findIndex(n=>re.test(n));\n    let title=find(/^(descricao|atividade|avaliacao|instrumento|nome|titulo)\\b/);\n    if(title<0)title=find(/^(tipo|sigla)$/);\n    let score=find(/^(nota obtida|nota do aluno|nota lancada|pontos obtidos|obtido|nota$|nota\\s*\\()/);\n    let max=find(/^(valor|nota maxima|pontuacao maxima|pontos$|maxim[ao]|valor maximo)\\b/);\n    if(max<0)max=find(/^peso\\b/);\n    return {title,score,max,stage:find(/^(etapa|trimestre|bimestre)$/),subject:find(/^(disciplina|componente curricular|materia)$/),code:find(/^(codigo do diario|diario|cod\\.? diario)$/)};\n  }\n  function context(table){\n    const cap=text(table.caption);\n    if(period(cap))return period(cap);\n    for(let el=table;el&&el.tagName!=='BODY';el=el.parentElement){\n      for(let p=el.previousElementSibling;p;p=p.previousElementSibling){\n        if(p.matches('table')||p.querySelector('table'))break;\n        const s=text(p);\n        if(s.length<=120&&period(s))return period(s);\n        if(p.matches('h1,h2,h3,h4,h5,legend'))break;\n      }\n    }\n    return 0;\n  }\n  function rowSubject(tr,h){\n    const c=cells(tr);\n    let name=text(c[h?.subject]).slice(0,160);\n    let code=text(c[h?.code]).match(/^\\d{2,12}$/)?.[0]||'';\n    if(!name)name=text(c.find(cell=>!cell.querySelector('table')&&/[a-zÀ-ÿ]{3}/i.test(text(cell))&&!/^(detalhar|notas?|ver|avaliacoes|aprovado|cursando|reprovado|em curso)\\b/.test(norm(text(cell))))).slice(0,160);\n    return {name,code};\n  }\n  function read(doc,ctx={}){\n    const groups=[];\n    for(const table of doc.querySelectorAll('table')){\n      if(table.closest('[data-radar-panel]'))continue;\n      let stage=context(table)||ctx.stage||0, h=null, group=null;\n      for(const row of table.rows){\n        const c=cells(row);\n        if(row.querySelector('table'))continue;\n        if(c.length===1 && period(text(row))){stage=period(text(row));group=null;continue}\n        const map=headers(row);\n        if(map.score>=0&&map.max>=0&&map.title>=0){h=map;continue}\n        if(c.length<3||row.closest('tfoot'))continue;\n        if(!h && (c.length!==3||!ctx.detail))continue;\n        const col=h||{title:0,score:1,max:2};\n        if(!c[col.score]||!c[col.max]||!c[col.title])continue;\n        const title=val(c[col.title]).slice(0,140);\n        if(!h && (!/[A-Za-zÀ-ÿ]/.test(title)||!val(c[col.score])))continue;\n        if(!title||/^(total|subtotal|soma|media|nota da etapa|resultado final)\\b/.test(norm(title)))continue;\n        const nota=points(val(c[col.score])),max=points(val(c[col.max]));\n        if(!Number.isFinite(max)||max<=0||max>100||Number.isNaN(nota)||nota>100)continue;\n        const idx=col.stage>=0?period('etapa '+val(c[col.stage]))||period(val(c[col.stage])):stage;\n        const name=col.subject>=0?text(c[col.subject]).slice(0,160):ctx.name||'';\n        const code=col.code>=0?text(c[col.code]).replace(/\\D/g,'').slice(0,12):ctx.code||'';\n        if(!group||group.stage!==idx||group.name!==name||group.code!==code){\n          group={name,code,stage:idx,items:[]};groups.push(group);\n        }\n        group.items.push({title,nota,max});\n      }\n    }\n    return groups;\n  }\n  function links(doc,base){\n    const jobs=new Map();\n    for(const table of doc.querySelectorAll('table')){\n      let cols=null;\n      for(const row of table.rows){\n        const header=headers(row);\n        if(header.subject>=0||header.code>=0){cols=header;continue}\n        if(row.querySelector('table')||row.cells.length<2)continue;\n        for(const a of row.querySelectorAll('a[href]')){\n          const label=norm([text(a),a.title,a.getAttribute('aria-label')].join(' '));\n          if(!/\\b(detalhar|detalhamento|detalhes|ver notas|ver avaliacoes|distribuicao de pontos)\\b/.test(label))continue;\n          const raw=a.getAttribute('href');\n          if(!raw||raw.startsWith('#'))continue;\n          let url;\n          try{url=new URL(raw,base)}catch{continue}\n          if(url.origin!==new URL(base).origin||url.username||url.password||!/^\\/edu\\//.test(url.pathname)||!/nota|avaliac|boletim|detalh|distribu/i.test(url.pathname))continue;\n          if(/exclu|delet|remov|edit|alter|adicion|salvar|cancel|lancar|logout/i.test(url.pathname))continue;\n          const ctx=rowSubject(row,cols);\n          if(!ctx.name&&!ctx.code)continue;\n          url.hash='';\n          jobs.set(url.href,{...ctx,stage:period(label),detail:true,url:url.href});\n        }\n      }\n    }\n    return [...jobs.values()].slice(0,100);\n  }\n  return {read,links,period};\n})();\n(()=>{\n  if(location.origin!=='https://suap.ifmg.edu.br')return;\n  const old=document.querySelector('[data-radar-panel=\"v1\"]');\n  if(old){old.scrollIntoView({block:'nearest'});return}\n  const parser=mobileParser;\n  const host=document.createElement('div');\n  host.setAttribute('data-radar-panel','v1');\n  host.style.cssText='position:fixed;right:14px;bottom:14px;z-index:2147483647;width:min(360px,94vw)';\n  const shadow=host.attachShadow({mode:'closed'});\n  shadow.innerHTML='<style>section{font:14px/1.5 system-ui;background:#101922;color:#fff;border:1px solid #476376;border-radius:14px;padding:16px;box-shadow:0 8px 24px #0004}p{margin:8px 0;color:#deebf4}button{font:600 13px system-ui;border:0;border-radius:8px;padding:10px;cursor:pointer;background:#62e5cc;color:#092820;margin:4px 4px 0 0}#close{background:transparent;color:white;float:right;margin:0;padding:0 4px}button:disabled{opacity:.6}</style><section><button id=\"close\" aria-label=\"Fechar\">✕</button><strong>Radar • Avaliações</strong><p role=\"status\"></p><button id=\"send\" hidden>Enviar ao Radar</button><button id=\"file\" hidden>Baixar avaliações</button></section>';\n  document.body.append(host);\n  const status=shadow.querySelector('p'),send=shadow.querySelector('#send'),file=shadow.querySelector('#file');\n  const controller=new AbortController();\n  shadow.querySelector('#close').onclick=()=>{controller.abort();host.remove()};\n  const batch=crypto.randomUUID();\n  const destination=new URL(radarUrl);\n  destination.hash='radar-mobile='+batch;\n  const radarWindow=window.open(destination.href,'_blank');\n  let acknowledged=false;\n  window.addEventListener('message',event=>{\n    if(event.source===radarWindow&&event.origin===destination.origin&&event.data?.type==='radar.mobile.received'&&event.data.batch===batch)acknowledged=true;\n  },{signal:controller.signal});\n  let groups=[],misses=0;\n  async function transfer(){\n    send.disabled=true;\n    const n=groups.reduce((sum,g)=>sum+g.items.length,0);\n    const summary=n+' lançamento(s) encontrado(s). '+(misses?misses+' detalhe(s) sem leitura. ':'');\n    try{\n      if(radarWindow){\n        for(let i=0;i<20&&!acknowledged&&!radarWindow.closed&&!controller.signal.aborted;i++){\n          radarWindow.postMessage({type:'radar.mobile.preview',payload:{version:1,batch,groups}},destination.origin);\n          await new Promise(done=>setTimeout(done,500));\n        }\n      }\n      status.textContent=summary+(acknowledged?' Prévia enviada. Abra a aba do Radar e confira as avaliações.':' O envio entre abas falhou. Baixe as avaliações e abra o arquivo no Radar.');\n    }catch{status.textContent=summary+'Use Baixar avaliações e abra o arquivo pelo botão Avaliações no Radar.'}\n    finally{send.disabled=false}\n  }\n  send.onclick=transfer;\n  file.onclick=()=>{\n    const link=document.createElement('a');\n    link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,batch,groups})],{type:'application/json'}));\n    link.download='avaliacoes.radar.json';link.click();\n    setTimeout(()=>URL.revokeObjectURL(link.href),3000);\n  };\n  async function collect(){\n    const jobs=parser.links(document,location.href);\n    const modal=Array.from(document.querySelectorAll('dialog[open],[role=dialog],.modal,.popup')).find(el=>el.getClientRects().length&&el.querySelector('table'));\n    groups=parser.read(modal||document,{detail:Boolean(modal)||/nota|avaliac|detalh/i.test(location.pathname)});\n    // Alguns detalhamentos são exibidos dentro de um quadro do próprio SUAP.\n    for(const frame of (modal||document).querySelectorAll('iframe')){\n      try{\n        const page=frame.contentDocument;\n        if(!frame.getClientRects().length||!page||page.location.origin!==location.origin)continue;\n        if(!modal&&!/nota|avaliac|boletim|detalh/i.test(page.location.pathname))continue;\n        groups.push(...parser.read(page,{detail:true}));\n      }catch{}\n    }\n    if(!modal){\n      for(const [i,job] of jobs.entries()){\n        if(controller.signal.aborted)return;\n        status.textContent='Lendo detalhes '+(i+1)+' de '+jobs.length+'…';\n        try{\n          const request=new AbortController();\n          const stop=()=>request.abort();\n          controller.signal.addEventListener('abort',stop,{once:true});\n          const timer=setTimeout(stop,15000);\n          let r;\n          try{r=await fetch(job.url,{credentials:'same-origin',redirect:'error',signal:request.signal,cache:'no-store'})}\n          finally{clearTimeout(timer);controller.signal.removeEventListener('abort',stop)}\n          if(r.status===429||r.status===403||r.status===401){misses+=jobs.length-i;break}\n          if(!r.ok||!r.headers.get('content-type')?.includes('text/html'))throw Error();\n          const tpl=document.createElement('template');\n          tpl.innerHTML=await r.text();\n          const found=parser.read(tpl.content,job);\n          if(found.length)groups.push(...found);else misses++;\n        }catch{misses++}\n        if(i+1<jobs.length)await new Promise(done=>setTimeout(done,400));\n      }\n    }\n    if(controller.signal.aborted)return;\n    groups=Array.from(new Map(groups.map(g=>[JSON.stringify(g),g])).values());\n    if(!groups.length){\n      status.textContent='Nenhuma tabela de avaliações reconhecida. Feche este painel, abra Detalhar no SUAP e clique de novo na extensão dentro da página com as notas individuais.';\n      return;\n    }\n    file.hidden=send.hidden=false;\n    await transfer();\n  }\n  collect().catch(()=>{status.textContent='Não foi possível ler esta página. Abra a tabela de avaliações no SUAP e tente novamente.'});\n})();";
+  const mobileSource="const mobileParser=(()=>{\n  const text=el=>(el?.textContent||'').replace(/\\s+/g,' ').trim();\n  const norm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();\n  const cells=row=>Array.from(row.cells);\n  const val=c=>c?.querySelector('input:not([type=hidden])')?.value?.trim()||text(c);\n  function points(raw){\n    const t=norm(raw).replace(/\\s*(?:pts?\\.?|pontos?)$/,'').trim();\n    if(/^(-+|–|—|pendente|sem nota|nao lancad[ao]|n\\/a)?$/.test(t))return null;\n    if(!/^\\d{1,3}([,.]\\d{1,2})?$/.test(t))return NaN;\n    return Number(t.replace(',','.'));\n  }\n  function period(s){\n    const n=norm(s);\n    const r=/(?:etapa|trimestre|bimestre)\\s*[:\\-]?\\s*([1-4]|iv|iii|ii|i)\\b|\\b([1-4]|iv|iii|ii|i)[ºªoa.]?\\s*(?:etapa|trimestre|bimestre)\\b/.exec(n);\n    const t=r?.[1]||r?.[2];\n    return Number(t)||({i:1,ii:2,iii:3,iv:4})[t]||0;\n  }\n  function headers(row){\n    const names=cells(row).map(c=>norm(text(c)));\n    const find=re=>names.findIndex(n=>re.test(n));\n    let title=find(/^(descricao|atividade|avaliacao|instrumento|nome|titulo)\\b/);\n    if(title<0)title=find(/^(tipo|sigla)$/);\n    let score=find(/^(nota obtida|nota do aluno|nota lancada|pontos obtidos|obtido|nota$|nota\\s*\\()/);\n    let max=find(/^(valor|nota maxima|pontuacao maxima|pontos$|maxim[ao]|valor maximo)\\b/);\n    if(max<0)max=find(/^peso\\b/);\n    return {title,score,max,stage:find(/^(etapa|trimestre|bimestre)$/),subject:find(/^(disciplina|componente curricular|materia)$/),code:find(/^(codigo do diario|diario|cod\\.? diario)$/)};\n  }\n  function context(table){\n    const cap=text(table.caption);\n    if(period(cap))return period(cap);\n    for(let el=table;el&&el.tagName!=='BODY';el=el.parentElement){\n      for(let p=el.previousElementSibling;p;p=p.previousElementSibling){\n        if(p.matches('table')||p.querySelector('table'))break;\n        const s=text(p);\n        if(s.length<=120&&period(s))return period(s);\n        if(p.matches('h1,h2,h3,h4,h5,legend'))break;\n      }\n    }\n    return 0;\n  }\n  function rowSubject(tr,h){\n    const c=cells(tr);\n    let name=text(c[h?.subject]).slice(0,160);\n    let code=text(c[h?.code]).match(/^\\d{2,12}$/)?.[0]||'';\n    if(!name)name=text(c.find(cell=>!cell.querySelector('table')&&/[a-zÀ-ÿ]{3}/i.test(text(cell))&&!/^(detalhar|notas?|ver|avaliacoes|aprovado|cursando|reprovado|em curso)\\b/.test(norm(text(cell))))).slice(0,160);\n    return {name,code};\n  }\n  function read(doc,ctx={}){\n    const groups=[];\n    for(const table of doc.querySelectorAll('table')){\n      if(table.closest('[data-radar-panel]'))continue;\n      let stage=context(table)||ctx.stage||0, h=null, group=null;\n      for(const row of table.rows){\n        const c=cells(row);\n        if(row.querySelector('table'))continue;\n        if(c.length===1 && period(text(row))){stage=period(text(row));group=null;continue}\n        const map=headers(row);\n        if(map.score>=0&&map.max>=0&&map.title>=0){h=map;continue}\n        if(c.length<3||row.closest('tfoot'))continue;\n        if(!h && (c.length!==3||!ctx.detail))continue;\n        const col=h||{title:0,score:1,max:2};\n        if(!c[col.score]||!c[col.max]||!c[col.title])continue;\n        const title=val(c[col.title]).slice(0,140);\n        if(!h && (!/[A-Za-zÀ-ÿ]/.test(title)||!val(c[col.score])))continue;\n        if(!title||/^(total|subtotal|soma|media|nota da etapa|resultado final)\\b/.test(norm(title)))continue;\n        const nota=points(val(c[col.score])),max=points(val(c[col.max]));\n        if(!Number.isFinite(max)||max<=0||max>100||Number.isNaN(nota)||nota>100)continue;\n        const idx=col.stage>=0?period('etapa '+val(c[col.stage]))||period(val(c[col.stage])):stage;\n        const name=col.subject>=0?text(c[col.subject]).slice(0,160):ctx.name||'';\n        const code=col.code>=0?text(c[col.code]).replace(/\\D/g,'').slice(0,12):ctx.code||'';\n        if(!group||group.stage!==idx||group.name!==name||group.code!==code){\n          group={name,code,stage:idx,items:[]};groups.push(group);\n        }\n        group.items.push({title,nota,max});\n      }\n    }\n    return groups;\n  }\n  function links(doc,base){\n    const jobs=new Map();\n    for(const table of doc.querySelectorAll('table')){\n      let cols=null;\n      for(const row of table.rows){\n        const header=headers(row);\n        if(header.subject>=0||header.code>=0){cols=header;continue}\n        if(row.querySelector('table')||row.cells.length<2)continue;\n        for(const a of row.querySelectorAll('a[href]')){\n          const label=norm([text(a),a.title,a.getAttribute('aria-label')].join(' '));\n          if(!/\\b(detalhar|detalhamento|detalhes|ver notas|ver avaliacoes|distribuicao de pontos)\\b/.test(label))continue;\n          const raw=a.getAttribute('href');\n          if(!raw||raw.startsWith('#'))continue;\n          let url;\n          try{url=new URL(raw,base)}catch{continue}\n          if(url.origin!==new URL(base).origin||url.username||url.password||!/^\\/edu\\//.test(url.pathname)||!/nota|avaliac|boletim|detalh|distribu/i.test(url.pathname))continue;\n          if(/exclu|delet|remov|edit|alter|adicion|salvar|cancel|lancar|logout/i.test(url.pathname))continue;\n          const ctx=rowSubject(row,cols);\n          if(!ctx.name&&!ctx.code)continue;\n          url.hash='';\n          jobs.set(url.href,{...ctx,stage:period(label),detail:true,url:url.href});\n        }\n      }\n    }\n    return [...jobs.values()].slice(0,100);\n  }\n  return {read,links,period};\n})();\n(()=>{\n  if(location.origin!=='https://suap.ifmg.edu.br')return;\n  const old=document.querySelector('[data-radar-panel=\"v1\"]');\n  if(old){old.scrollIntoView({block:'nearest'});return}\n  const parser=mobileParser;\n  const host=document.createElement('div');\n  host.setAttribute('data-radar-panel','v1');\n  host.style.cssText='position:fixed;right:14px;bottom:14px;z-index:2147483647;width:min(360px,94vw)';\n  const shadow=host.attachShadow({mode:'closed'});\n  shadow.innerHTML='<style>section{font:14px/1.5 system-ui;background:#101922;color:#fff;border:1px solid #476376;border-radius:14px;padding:16px;box-shadow:0 8px 24px #0004}p{margin:8px 0;color:#deebf4}button{font:600 13px system-ui;border:0;border-radius:8px;padding:10px;cursor:pointer;background:#62e5cc;color:#092820;margin:4px 4px 0 0}#close{background:transparent;color:white;float:right;margin:0;padding:0 4px}button:disabled{opacity:.6}</style><section><button id=\"close\" aria-label=\"Fechar\">✕</button><strong>Radar • Avaliações</strong><p role=\"status\"></p><button id=\"send\" hidden>Abrir prévia no Radar</button><button id=\"copy\" hidden>Copiar avaliações</button><button id=\"file\" hidden>Baixar arquivo</button></section>';\n  document.body.append(host);\n  const status=shadow.querySelector('p'),send=shadow.querySelector('#send'),file=shadow.querySelector('#file'),copy=shadow.querySelector('#copy');\n  const controller=new AbortController();\n  shadow.querySelector('#close').onclick=()=>{controller.abort();host.remove()};\n  const batch=crypto.randomUUID();\n  const destination=new URL(radarUrl);\n  destination.searchParams.set('tab','suap');\n  destination.hash='radar-mobile='+batch;\n  let radarWindow = null;\n  let acknowledged=false;\n  window.addEventListener('message',event=>{\n    if(event.source===radarWindow&&event.origin===destination.origin&&event.data?.type==='radar.mobile.received'&&event.data.batch===batch)acknowledged=true;\n  },{signal:controller.signal});\n  let groups=[],misses=0;\n  const exportData = () => ({version:1,batch,groups});\n  function collectionSummary(){\n    const total=groups.reduce((sum,group)=>sum+group.items.length,0);\n    return total+' avaliações encontradas em '+groups.length+' grupo(s).'+(misses?' '+misses+' detalhe(s) sem leitura.':'');\n  }\n  async function transfer(){\n    send.disabled=true;\n    const summary=collectionSummary();\n    try{\n      // A aba é aberta no clique, depois da leitura das notas.\n      radarWindow=window.open(destination.href,'_blank');\n      if(!radarWindow){status.textContent=summary+' O navegador bloqueou a aba. Use Copiar avaliações.';return;}\n      acknowledged=false;\n      status.textContent=summary+' Enviando para a aba do Radar…';\n      for(let i=0;i<30&&!acknowledged&&!radarWindow.closed&&!controller.signal.aborted;i++){\n        radarWindow.postMessage({type:'radar.mobile.preview',payload:exportData()},destination.origin);\n        await new Promise(done=>setTimeout(done,700));\n      }\n      status.textContent=summary+(acknowledged?' Prévia aberta no Radar. Confira os lançamentos.':' O Radar não confirmou o envio. Use Copiar avaliações.');\n    }catch{status.textContent=summary+' Use Copiar avaliações ou Baixar arquivo.'}\n    finally{send.disabled=false}\n  }\n  send.onclick=transfer;\n  copy.onclick=async()=>{\n    try{\n      await navigator.clipboard.writeText('RADAR-AVALIACOES-V1\\n'+JSON.stringify(exportData()));\n      status.textContent='Avaliações copiadas. Volte ao Radar e use Colar avaliações copiadas.';\n    }catch{status.textContent='O navegador não liberou a cópia. Use Baixar arquivo.'}\n  };\n  file.onclick=()=>{\n    const link=document.createElement('a');\n    link.href=URL.createObjectURL(new Blob([JSON.stringify(exportData())],{type:'application/json'}));\n    link.download='avaliacoes.radar.json';link.click();\n    setTimeout(()=>URL.revokeObjectURL(link.href),3000);\n  };\n  async function collect(){\n    const jobs=parser.links(document,location.href);\n    const modal=Array.from(document.querySelectorAll('dialog[open],[role=dialog],.modal,.popup')).find(el=>el.getClientRects().length&&el.querySelector('table'));\n    groups=parser.read(modal||document,{detail:Boolean(modal)||/nota|avaliac|detalh/i.test(location.pathname)});\n    // Alguns detalhamentos são exibidos dentro de um quadro do próprio SUAP.\n    for(const frame of (modal||document).querySelectorAll('iframe')){\n      try{\n        const page=frame.contentDocument;\n        if(!frame.getClientRects().length||!page||page.location.origin!==location.origin)continue;\n        if(!modal&&!/nota|avaliac|boletim|detalh/i.test(page.location.pathname))continue;\n        groups.push(...parser.read(page,{detail:true}));\n      }catch{}\n    }\n    if(!modal){\n      for(const [i,job] of jobs.entries()){\n        if(controller.signal.aborted)return;\n        status.textContent='Lendo detalhes '+(i+1)+' de '+jobs.length+'…';\n        try{\n          const request=new AbortController();\n          const stop=()=>request.abort();\n          controller.signal.addEventListener('abort',stop,{once:true});\n          const timer=setTimeout(stop,15000);\n          let r;\n          try{r=await fetch(job.url,{credentials:'same-origin',redirect:'error',signal:request.signal,cache:'no-store'})}\n          finally{clearTimeout(timer);controller.signal.removeEventListener('abort',stop)}\n          if(r.status===429||r.status===403||r.status===401){misses+=jobs.length-i;break}\n          if(!r.ok||!r.headers.get('content-type')?.includes('text/html'))throw Error();\n          const tpl=document.createElement('template');\n          tpl.innerHTML=await r.text();\n          const found=parser.read(tpl.content,job);\n          if(found.length)groups.push(...found);else misses++;\n        }catch{misses++}\n        if(i+1<jobs.length)await new Promise(done=>setTimeout(done,400));\n      }\n    }\n    if(controller.signal.aborted)return;\n    groups=Array.from(new Map(groups.map(g=>[JSON.stringify(g),g])).values());\n    if(!groups.length){\n      status.textContent='Nenhuma tabela de avaliações reconhecida. Abra o detalhamento de uma matéria no SUAP e execute novamente o favorito Radar SUAP.';\n      return;\n    }\n    file.hidden=send.hidden=copy.hidden=false;\n    status.textContent=collectionSummary()+' Toque em Abrir prévia no Radar.';\n  }\n  collect().catch(()=>{status.textContent='Não foi possível ler esta página. Abra a tabela de avaliações no SUAP e tente novamente.'});\n})();";
   const root=document.getElementById('rg-mobile');
   const field=document.getElementById('rg-mobile-code');
   const msg=document.getElementById('rg-mobile-status');
@@ -18323,7 +18467,7 @@ const radarMobileTransfer=(()=>{
     field.value='javascript:'+encodeURIComponent('void(function(){var radarUrl='+JSON.stringify(page.href)+';\n'+mobileSource+'\n}())');
     document.getElementById('rg-mobile-copy').onclick=async()=>{
       try{await navigator.clipboard.writeText(field.value);msg.textContent='Código copiado.'}
-      catch{field.focus();field.select();msg.textContent='Selecione e copie o código do campo.'}
+      catch{field.closest('details').open=true;field.focus();field.select();msg.textContent='Selecione e copie o código do campo.'}
     };
   }else{
     root.querySelector('fieldset').hidden=true;
@@ -18341,5 +18485,7 @@ const radarMobileTransfer=(()=>{
     window.removeEventListener('message',receive);
     history.replaceState(history.state,'',location.pathname+location.search);
   };
-  window.addEventListener('message',receive);
+  const listen=()=>window.addEventListener('message',receive);
+  if(document.readyState==='complete') listen();
+  else document.addEventListener('DOMContentLoaded',listen,{once:true});
 })();

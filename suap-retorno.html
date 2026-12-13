@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://suap.ifmg.edu.br; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'">
+  <title>Autorização do SUAP · Radar do Estudante</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; padding: 36px 18px; }
+    main { max-width: 440px; margin: auto; padding: 22px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 16px; }
+    h1 { margin: 0; font-size: 1.3rem; }
+    p, a { line-height: 1.5; }
+    a { display: inline-block; margin-top: 8px; }
+  </style>
+  <script type="module" src="./suap-oauth.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Autorização do SUAP</h1>
+    <p id="suap-return-status" role="status">Verificando o retorno do IFMG…</p>
+    <a href="./?tab=suap" rel="noreferrer">Voltar ao Radar</a>
+  </main>
+</body>
+</html>

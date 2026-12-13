@@ -629,7 +629,7 @@
               Compartilhar
             </button>
             <button type="button" id="schedule-png-btn" onclick="exportScheduleAsPng()"
-              title="Baixar a grade semanal em PNG para compartilhar"
+              title="Baixar a tabela semanal em PNG"
               class="hidden items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-medium text-muted hover:text-teal-500 transition whitespace-nowrap">
               Baixar PNG
             </button>
@@ -1199,6 +1199,14 @@
       </div>
 
       <!-- LOGIN ÚNICO SUAP -->
+
+      <section class="suap-official surface-subtle" aria-label="Conexão oficial com o SUAP">
+        <div>
+          <p class="suap-official-title">Conexão oficial</p>
+          <p id="conn-suap-oauth-status" class="text-muted" role="status">Aguardando cadastro e permissões do IFMG.</p>
+        </div>
+        <button type="button" id="conn-suap-oauth" aria-describedby="conn-suap-oauth-status" disabled>Autorizar no SUAP</button>
+      </section>
       <form id="conn-suap-form" onsubmit="connectSuap(event)" autocomplete="on" class="space-y-3">
         <div class="flex items-center justify-between gap-2 text-[11px]">
           <span id="conn-server-status" class="text-muted font-medium"></span>
@@ -1236,7 +1244,7 @@
         <label class="flex items-start gap-2 text-[11px] text-muted cursor-pointer leading-snug pt-0.5">
           <input id="conn-consent-chk" type="checkbox" onchange="onConsentToggle(this.checked)" class="mt-0.5 accent-teal-600 rounded shrink-0" />
           <span>
-            Uso apenas minhas credenciais neste app independente (não oficial) e aceito a
+            Uso apenas minha conta neste app independente (não oficial) e aceito a
             <button type="button" onclick="openModal('modal-privacy')" class="font-semibold text-teal-500 hover:underline">Privacidade e Termos</button>.
           </span>
         </label>
@@ -1785,19 +1793,36 @@
     </header>
     <div class="rg-scroll">
       <details id="rg-help" class="rg-help" open>
-        <summary>Opções de importação</summary>
-        <div class="rg-methods">
-          <label class="rg-method rg-file"><span class="rg-method-icon" aria-hidden="true">↑</span><strong>Importar arquivo</strong><small>Selecione o JSON de avaliações.</small><input type="file" accept=".json,application/json" id="rg-file" aria-label="Abrir arquivo de avaliações"></label>
-          <div class="rg-method"><span class="rg-method-icon" aria-hidden="true">↗</span><strong>Extensão do Radar</strong><small>No Chrome ou Edge do PC, abra o boletim no SUAP e escolha Sincronizar avaliações na extensão.</small></div>
-        </div>
-        <details id="rg-mobile" class="rg-mobile">
-          <summary>Atalho para celular</summary>
+        <summary>Como importar do SUAP</summary>
+        <details id="rg-mobile" class="rg-mobile" open>
+          <summary><strong>No celular</strong><small>Abra o boletim no SUAP e envie a prévia para o Radar.</small></summary>
           <fieldset>
-            <ol><li>Crie um favorito chamado Radar SUAP.</li><li>Substitua o endereço do favorito pelo código abaixo.</li><li>Abra o boletim no SUAP e acione o favorito.</li></ol>
-            <textarea id="rg-mobile-code" aria-label="Código do favorito" readonly rows="2" spellcheck="false"></textarea>
-            <button type="button" id="rg-mobile-copy" class="rg-secondary">Copiar código do atalho</button>
+            <ol class="rg-mobile-steps">
+              <li><strong>Configure o favorito uma vez.</strong> Crie um favorito chamado <b>Radar SUAP</b> e substitua o endereço dele pelo código copiado abaixo.</li>
+              <li><strong>Abra o boletim no SUAP.</strong> Na página do boletim, acione <b>Radar SUAP</b> pelos favoritos do navegador.</li>
+              <li><strong>Volte com as avaliações.</strong> No painel do SUAP, toque em <b>Abrir prévia no Radar</b>. Confira e salve as etapas que quiser.</li>
+            </ol>
+            <details class="rg-mobile-code-fallback">
+              <summary>Mostrar código do favorito</summary>
+              <textarea id="rg-mobile-code" aria-label="Código do favorito" readonly rows="2" spellcheck="false"></textarea>
+            </details>
+            <div class="rg-mobile-actions">
+              <button type="button" id="rg-mobile-copy" class="rg-primary">Copiar código do atalho</button>
+              <a class="rg-secondary" href="https://suap.ifmg.edu.br/" target="_blank" rel="noopener noreferrer">Abrir SUAP ↗</a>
+            </div>
           </fieldset>
           <p id="rg-mobile-status" role="status"></p>
+        </details>
+        <div class="rg-methods">
+          <label class="rg-method rg-file"><strong>Importar arquivo</strong><small>Selecione o JSON de avaliações.</small><input type="file" accept=".json,application/json" id="rg-file" aria-label="Abrir arquivo de avaliações"></label>
+          <div class="rg-method"><strong>Extensão do Radar no PC</strong><small>No Chrome ou Edge, escolha Sincronizar avaliações na extensão.</small></div>
+        </div>
+        <details class="rg-mobile-paste">
+          <summary>Colar avaliações copiadas</summary>
+          <p>Use esta opção se o navegador bloquear a abertura da prévia. No painel do SUAP, toque em <b>Copiar avaliações</b> e cole o conteúdo abaixo.</p>
+          <textarea id="rg-transfer-paste" rows="3" aria-label="Dados de avaliações copiados" spellcheck="false" placeholder="Cole aqui os dados copiados do SUAP"></textarea>
+          <button type="button" id="rg-transfer-preview" class="rg-secondary">Abrir prévia</button>
+          <p id="rg-transfer-status" role="status"></p>
         </details>
       </details>
       <div id="rg-review" hidden>

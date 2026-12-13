@@ -1,11 +1,12 @@
 // Service Worker — Radar do Estudante (App Local / PWA + Notificações)
 // Mantém a interface disponível offline no celular/PC e nunca armazena chamadas de login/API.
-const CACHE_NAME = 'radar-estudante-ifmg-pwa-v69';
+const CACHE_NAME = 'radar-estudante-ifmg-pwa-v72';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './suap-oauth.js',
   './manifest.json',
   './logo-radar.png',
   './logo-radar.svg',
@@ -103,6 +104,7 @@ self.addEventListener('fetch', event => {
     url.pathname.startsWith('/__ping') ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/auth/') ||
+    url.pathname.endsWith('/suap-retorno.html') ||
     url.pathname.endsWith('/firebase-applet-config.json') ||
     url.pathname.endsWith('/firebase-messaging-sw.js') ||
     /suap\.ifmg\.edu\.br|ava\.betim\.ifmg\.edu\.br/i.test(url.hostname)

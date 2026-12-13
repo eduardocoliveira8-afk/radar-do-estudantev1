@@ -49,3 +49,12 @@ Organizador estudantil independente em formato **PWA (Progressive Web App)** cri
 2. Clique em **Add file** → **Upload files** e arraste todos os arquivos da pasta `publicar-online` (ou descompacte `publicar-online.zip`).
 3. Clique em **Commit changes** para publicar.
 4. Em cerca de 1 minuto a nova versão (`v57`) estará no ar (quem já instalou o app verá o aviso **Nova versão pronta · Atualizar** automaticamente).
+
+
+## Autorizar no SUAP
+
+A versão 72 inclui a opção de autorização no servidor do IFMG. Enquanto o cadastro estiver vazio, o botão aparece desativado. O login anterior continua disponível.
+
+Para ativar a função, obtenha do IFMG um cadastro de cliente público com código de autorização, PKCE S256 e os escopos de leitura aprovados. Para o site atual, o endereço de retorno é `https://eduardocoliveira8-afk.github.io/radar-do-estudantev1/suap-retorno.html`. Cadastre exatamente o endereço final e preencha somente `clientId` e `scopes` em `suap-oauth.js`.
+
+A sessão por autorização fica nesta aba até expirar. A autorização abre a prévia do boletim para conferência. Para incluir avaliações individuais, o IFMG precisa informar qual rota de leitura e quais permissões liberam os lançamentos por matéria e etapa.
